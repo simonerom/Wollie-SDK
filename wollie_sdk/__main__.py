@@ -6,12 +6,16 @@ from pathlib import Path
 import sqlite3
 
 from .github import fetch
+from .compatibility import compare
 from .workflow import DDL, Invalid, Workflow, canonical, decode, inspect_package, validate
 
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m wollie_sdk")
     commands = parser.add_subparsers(dest="command", required=True)
+    diff = commands.add_parser("compare")
+    diff.add_argument("current", type=Path)
+    diff.add_argument("candidate", type=Path)
     for name in ("check", "pack", "preview", "verify", "install"):
         p = commands.add_parser(name)
         if name == "install":
@@ -27,6 +31,12 @@ def main():
             p.add_argument("args", nargs="?", default="{}")
             p.add_argument("--db", type=Path, default=Path("preview.sqlite"))
     args = parser.parse_args()
+    if args.command == "compare":
+        def manifest(path):
+            raw = path.read_bytes()
+            return inspect_package(raw)[0] if path.suffix == ".wollie" else validate(decode(raw))
+        print(canonical(compare(manifest(args.current), manifest(args.candidate))).decode())
+        return
     if args.command in ("verify", "install"):
         installing = args.command == "install"
         raw = fetch(args.repository, args.version) if installing else args.source.read_bytes()

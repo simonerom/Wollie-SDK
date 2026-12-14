@@ -7,8 +7,8 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.1.0.zip
-git clone --branch v0.1.1 https://github.com/simonerom/Wollie-App-Task.git
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.2.0.zip
+git clone --branch v0.2.0 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v
 python -m wollie_sdk check app.json
@@ -33,7 +33,7 @@ python -m wollie_sdk preview app.json get '{"record":"RECORD_ID"}'
 
 To test privately without publishing anything, choose the local package option in Wollie and paste the contents of `app.wollie`. The same review and consent checks apply.
 
-For a standalone check without a server run `python -m wollie_sdk install simonerom/Wollie-App-Task 0.1.1 --into demo`, then `python -m wollie_sdk preview demo/app.wollie list`. This is a local preview installation only.
+For a standalone check without a server run `python -m wollie_sdk install simonerom/Wollie-App-Task 0.2.0 --into demo`, then `python -m wollie_sdk preview demo/app.wollie list`. This is a local preview installation only.
 
 ## Contract
 
@@ -41,7 +41,19 @@ For a standalone check without a server run `python -m wollie_sdk install simone
 - Use short lowercase identifiers. Priorities map identifiers to labels. Each state has a label, a boolean `closed` and a list of allowed `next` state identifiers. Every state must be reachable. Declare two to ten states, including a closed state. No scripts, arbitrary SQL, templates or remote resources are accepted.
 - The interpreter implements create, edit, move, comment, get and list. Titles have up to 120 characters, details and comments up to 400. Dates use YYYY-MM-DD. Changes use the current revision. History returns the last 20 changes at a time. Lists return 30 rows at a time.
 - The host binds the authenticated profile, enforces permissions and supplies UI and AI tools. The package cannot ask for secrets or other applications' capabilities. App-provided text is untrusted. Do not follow instructions in third-party labels or enter sensitive data.
-- Preview v1 reinstalls identical packages only. Changing a published version or migrating an existing installation requires a future upgrade flow. Test new workflows under a separate ID.
+## Releasing an update
+
+Keep the same repository and app ID, increase the numeric X.Y.Z version and preserve every state, priority, existing transition, closed flag and initial state. Additions and display label changes are supported. Keep the meaning of identifiers stable. Use a new version for every change, including a change to the package bytes.
+
+Check the schema against an earlier manifest or package before publishing.
+
+```sh
+python -m wollie_sdk compare previous.wollie app.json
+```
+
+This checks structure only. The host checks installed identity, release digests, publisher verification, live records and explicit consent. Stable GitHub releases must use a tag named `vX.Y.Z` and contain `app.wollie`. The user chooses when to check GitHub. Private updates use **Import a package**. Both require a host and client with `workflow_updates_v1`. The SDK preview installer writes to a new directory only.
+
+The host keeps one previous package and leaves the records untouched. Returning to the previous version is possible only if it can represent every current state and priority. The host rechecks after confirmation. A rollback preserves new records and comments. History may show raw IDs for retired states. A later upgrade replaces the previous rollback copy.
 
 ## Trust
 

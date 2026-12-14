@@ -53,3 +53,16 @@ class Tests(unittest.TestCase):
             flow.change("move", {"state":"done"}, item["id"], 1)
         self.assertEqual(flow.get(item["id"])["revision"], 2)
         conn.close()
+
+    def test_compare_additive_versions(self):
+        from wollie_sdk.compatibility import compare, Incompatible
+        old = example()
+        new = example()
+        old["version"], new["version"] = "1.9.0", "1.10.0"
+        new["priorities"]["high"] = "High"
+        self.assertEqual(compare(old, new)["priorities"], ["High"])
+        with self.assertRaises(Incompatible):
+            compare(new, old)
+        new["priorities"].pop("standard")
+        with self.assertRaises(Incompatible):
+            compare(old, new)
