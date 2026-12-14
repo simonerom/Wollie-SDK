@@ -8,7 +8,7 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.1.0.zip
-git clone --branch v0.1.0 https://github.com/simonerom/Wollie-App-Task.git
+git clone --branch v0.1.1 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v
 python -m wollie_sdk check app.json
@@ -31,7 +31,9 @@ python -m wollie_sdk preview app.json get '{"record":"RECORD_ID"}'
 3. Publish that file as a GitHub Release asset. For version 0.1.0 use tag `v0.1.0` on your repository. Example with the GitHub CLI from your own checkout, after pushing your changes, is `gh release create v0.1.0 app.wollie --title "First release" --generate-notes`.
 4. In a compatible Wollie preview open Apps → Discover → GitHub. Enter your repository and version. Review the exact release and acknowledge the warning if you decide to trust it. No publisher approval is needed. The GitHub installer currently supports public repositories. Keep private data and access keys out of releases.
 
-For a standalone check without a server run `python -m wollie_sdk install simonerom/Wollie-App-Task 0.1.0 --into demo`, then `python -m wollie_sdk preview demo/app.wollie list`. This is a local preview installation only.
+To test privately without publishing anything, choose the local package option in Wollie and paste the contents of `app.wollie`. The same review and consent checks apply.
+
+For a standalone check without a server run `python -m wollie_sdk install simonerom/Wollie-App-Task 0.1.1 --into demo`, then `python -m wollie_sdk preview demo/app.wollie list`. This is a local preview installation only.
 
 ## Contract
 
