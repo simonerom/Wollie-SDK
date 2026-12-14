@@ -35,6 +35,22 @@ To test privately without publishing anything, choose the local package option i
 
 For a standalone check without a server run `python -m wollie_sdk install simonerom/Wollie-App-Task 0.2.0 --into demo`, then `python -m wollie_sdk preview demo/app.wollie list`. This is a local preview installation only.
 
+## Add an install button
+
+Copy this Markdown into your README. Replace `OWNER/REPOSITORY` with the exact repository name in your manifest and `X.Y.Z` with the published version without the leading `v`. Keep the badge image URL unchanged.
+
+```markdown
+[![Install in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#OWNER/REPOSITORY/X.Y.Z)
+```
+
+Try it with [Task 0.2.0](https://github.com/simonerom/Wollie-App-Task).
+
+[![Install in Wollie](https://simonerom.github.io/Wollie-releases/install/badge.svg)](https://simonerom.github.io/Wollie-releases/install/#simonerom/Wollie-App-Task/0.2.0)
+
+The link points to a specific release. Update the version when you publish a new one. You can also visit your installation link and choose **Copy README button** to generate the Markdown. Put `app.wollie` on a public GitHub release tagged `vX.Y.Z`. Use local package import for private apps.
+
+Wollie build 193 and later can open the review. Some browsers require a second tap on **Open in Wollie**. The page also shows the repository and version for manual entry. The host checks the package and determines its verification status. The button confers no trust or permissions. Installation and updates always require confirmation.
+
 ## Contract
 
 - The manifest contains exactly `contract` (workflow/v1), `repository`, `id`, `version` (X.Y.Z), `name`, `summary`, `permissions` (only `["records.private"]`), `initial`, `priorities` and `states`.
