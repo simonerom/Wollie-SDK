@@ -1,4 +1,4 @@
-"""Read-only mini app packages, scoped sessions and offline development fixtures."""
+"""Versioned mini app packages, scoped sessions and offline development fixtures."""
 from __future__ import annotations
 
 import asyncio
@@ -13,11 +13,15 @@ from urllib.parse import urlsplit
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-from .workflow import MAX_PACKAGE, Invalid, canonical, decode, require
+from .workflow import MAX_PACKAGE, Invalid, canonical, decode, require, validate
 from .mini_runner import execute
 
 CONTRACT = "mini/read-v1"
 DOMAIN = b"Wollie mini read v1\0"
+RECORDS = "mini/records-v1"
+RECORD_DOMAIN = b"Wollie mini records v1\0"
+RECORD_READS = {"records": {"collection": "records"}, "detail": {"collection": "history"}}
+CHANGES = ("create", "edit", "move", "comment")
 _ID = re.compile("[a-z][a-z0-9_]{0,20}")
 _VERSION = re.compile(r"(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){2}", re.ASCII)
 
@@ -34,12 +38,28 @@ def _text(value, size):
     return type(value) is str and 0 < len(value) <= size and value.strip() == value and value.isprintable()
 
 
+def record_model(manifest):
+    """Translate a record declaration to the existing state machine interpreter."""
+    model = manifest["model"]
+    _keys(model, "summary initial states priorities")
+    return validate({**model, "contract": "workflow/v1", "id": manifest["id"], "name": manifest["name"],
+                     "version": manifest["version"], "repository": "local/mini", "permissions": ["records.private"]})
+
+
 def _validate(manifest):
-    _keys(manifest, "contract id version name reads tools")
-    require(manifest["contract"] == CONTRACT and _identifier(manifest["id"])
+    require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS), "Unsupported package")
+    records = manifest["contract"] == RECORDS
+    _keys(manifest, "contract id version name reads tools" + (" model writes" if records else ""))
+    require(_identifier(manifest["id"])
             and _text(manifest["name"], 50) and _text(manifest["version"], 18)
             and _VERSION.fullmatch(manifest["version"]), "Unsupported package")
     reads, tools = manifest["reads"], manifest["tools"]
+    if records:
+        require(reads == RECORD_READS, "Only private record reads are allowed")
+        writes = manifest["writes"]
+        require(type(writes) is list and 0 < len(writes) <= len(CHANGES)
+                and all(v in CHANGES for v in writes) and len(set(writes)) == len(writes), "Invalid writes")
+        record_model(manifest)
     require(type(reads) is dict and 0 < len(reads) <= 12, "Invalid reads")
     for name, spec in reads.items():
         require(_identifier(name) and type(spec) is dict, "Invalid route")
@@ -59,6 +79,7 @@ def _validate(manifest):
         require(_identifier(name) and _text(spec["description"], 180) and type(args) is list
                 and len(args) <= 6 and all(_identifier(k) and k != "connection" for k in args)
                 and len(set(args)) == len(args), "Invalid tool")
+    return RECORD_DOMAIN if records else DOMAIN
 
 
 def fixture_for(source: Path):
@@ -92,13 +113,13 @@ def pack(source: Path, author: Ed25519PrivateKey | None = None) -> bytes:
         require(not p.is_symlink() and p.is_file() and p.stat().st_size <= MAX_PACKAGE, "Invalid source")
         return p.read_bytes()
     manifest = decode(read("manifest.json"))
-    _validate(manifest)
+    domain = _validate(manifest)
     payload = {"manifest": manifest, "backend": read("backend.js").decode(),
                "frontend": read("index.html").decode()}
     _validate_sources(payload)
     envelope = {"payload": payload}
     if author is not None:
-        envelope["signature"] = base64.b64encode(author.sign(DOMAIN + canonical(payload))).decode()
+        envelope["signature"] = base64.b64encode(author.sign(domain + canonical(payload))).decode()
     raw = canonical(envelope)
     require(len(raw) <= MAX_PACKAGE, "Package size limit exceeded")
     return raw
@@ -109,12 +130,12 @@ def verify(raw: bytes, trusted_key: Ed25519PublicKey | None):
     _keys(envelope, "payload signature" if trusted_key is not None else "payload")
     payload = envelope["payload"]
     _keys(payload, "manifest backend frontend")
+    domain = _validate(payload["manifest"])
     try:
         if trusted_key is not None:
-            trusted_key.verify(base64.b64decode(envelope["signature"], validate=True), DOMAIN + canonical(payload))
+            trusted_key.verify(base64.b64decode(envelope["signature"], validate=True), domain + canonical(payload))
     except (InvalidSignature, TypeError, ValueError):
         raise Invalid("Untrusted package") from None
-    _validate(payload["manifest"])
     _validate_sources(payload)
     return payload
 
@@ -125,13 +146,14 @@ def digest(raw):
 
 class Installation:
     """Host inputs are never read from a package. Every connection belongs to this principal."""
-    def __init__(self, app_id, author, principal, *, allow, connections, transport, active):
+    def __init__(self, app_id, author, principal, *, allow, connections, transport, active, contract=CONTRACT):
         require(type(principal) is tuple and len(principal) == 2 and all(principal), "Invalid identity")
         require(connections and all(_identifier(ref) for ref in connections), "Invalid connections")
         self._allow = decode(canonical(allow))
         self._connections = {ref: {k: decode(canonical(value[k])) for k in ("name", "context")}
                              for ref, value in connections.items()}
         self._transport, self._active = transport, active
+        self._contract = contract
         self.app_id = app_id
         self.author = author
         self.principal = principal
@@ -143,6 +165,7 @@ class Installation:
         require(self.author is not None or accept_unverified is True, "Confirm unverified publisher")
         require(digest(raw) == approved_digest, "Review this exact artifact first")
         manifest = verify(raw, self.author)["manifest"]
+        require(manifest["contract"] == self._contract, "Wrong contract for this installation")
         require(manifest["id"] == self.app_id, "Wrong application")
         require(manifest["reads"] == self._allow,
                 "Route outside host policy")

@@ -1,5 +1,7 @@
 # Custom mini apps · mini/read-v1
 
+For private records with confirmed edits, follow the [mini/records-v1 guide](RECORDS.md). The read-only contract below remains unchanged.
+
 The [v0.3.0 preview announcement](https://github.com/simonerom/Wollie-SDK/releases/tag/v0.3.0) describes the client and host requirements. Develop from an app directory with Python 3.11+ and use Docker for offline previews. You do not need the private host repository or a production login.
 
 ## Start here
@@ -11,7 +13,7 @@ mkdir my-project-list
 cd my-project-list
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.3.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.4.0.zip
 docker pull node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 ```
 

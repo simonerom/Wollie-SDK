@@ -1,11 +1,11 @@
-"""Build a portable UI preview using precomputed responses from the disposable backend."""
+"""Build portable UI previews with synthetic data."""
 import argparse
 import html
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from .mini import Lab, digest, fixture_for, pack, verify
+from .mini import Lab, RECORDS, digest, fixture_for, pack, verify
 from .workflow import canonical
 
 # No server, network transport, persistent session or embedding in a production WebView.
@@ -33,7 +33,14 @@ def preview(source, output):
     key = Ed25519PrivateKey.generate()
     raw = pack(source, key)
     author = key.public_key()
-    manifest = verify(raw, author)["manifest"]
+    payload = verify(raw, author)
+    manifest = payload["manifest"]
+    if manifest["contract"] == RECORDS:
+        from .records_preview import render_records
+        page = render_records(source, raw, author)
+        output.write_text(page, encoding="utf-8")
+        print(f"{manifest['name']} {manifest['version']} · local sample changes · {len(raw)} bytes · {output}")
+        return
     fixture = fixture_for(source)
     lab = Lab(manifest["id"], author, ("sample", "preview"), fixture)
     lab.activate(raw, approved_digest=digest(raw))
