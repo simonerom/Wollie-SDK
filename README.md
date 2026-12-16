@@ -1,4 +1,19 @@
-# Wollie SDK · workflow/v1
+# Wollie SDK
+
+## Build a custom interface
+
+[SDK v0.3.0 preview release notes](https://github.com/simonerom/Wollie-SDK/releases/tag/v0.3.0) · [Build a read-only mini app](MINI_LAB.md)
+
+The preview adds custom HTML, CSS and JavaScript for read-only apps. You can develop with synthetic data without installing the private Wollie source or connecting an account. The installed client needs MiniReader and a paired server advertising `mini_read_v1`. Automatic chat tool discovery is outside this preview.
+
+| What you want to build | Contract | SDK commands |
+| --- | --- | --- |
+| A custom read-only interface for an approved data source | `mini/read-v1` | `python -m wollie_sdk.mini_cli` |
+| An app with a state machine, editable records and comments | `workflow/v1` | `python -m wollie_sdk` |
+
+Both use an `app.wollie` asset. Their formats, signature checks and update paths are distinct. Keep an existing workflow installed if a mini app reads its records. Continue publishing workflow updates on the original release channel.
+
+## Stable contract · workflow/v1
 
 Build a personal app with a list, forms, private records, priorities, deadlines, a state machine, comments, and history. The [Task example](https://github.com/simonerom/Wollie-App-Task) exercises the whole contract. The SDK requires Python 3.11+ and has no dependency on Wollie's private repository, database or credentials.
 
@@ -7,7 +22,7 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.2.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.3.0.zip
 git clone --branch v0.2.0 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v
@@ -49,7 +64,7 @@ Try it with [Task 0.2.0](https://github.com/simonerom/Wollie-App-Task).
 
 The link points to a specific release. Update the version when you publish a new one. You can also visit your installation link and choose **Copy README button** to generate the Markdown. Put `app.wollie` on a public GitHub release tagged `vX.Y.Z`. Use local package import for private apps.
 
-Wollie build 193 and later can open the review. Some browsers require a second tap on **Open in Wollie**. The page also shows the repository and version for manual entry. The host checks the package and determines its verification status. The button confers no trust or permissions. Installation and updates always require confirmation.
+Wollie build 193 and later can open the workflow/v1 review. Mini apps need the newer client and server described in the [mini app guide](MINI_LAB.md). Some browsers require a second tap on **Open in Wollie**. The page also shows the repository and version for manual entry. The host checks the package and determines its verification status. The button confers no trust or permissions. Installation and updates always require confirmation.
 
 ## Contract
 
@@ -73,6 +88,6 @@ The host keeps one previous package and leaves the records untouched. Returning 
 
 ## Trust
 
-A community package contains a single `app` object. An official release also has a hexadecimal Ed25519 signature over the domain separator and canonical manifest defined in [workflow.py](wollie_sdk/workflow.py). Verification uses the host's pinned public key. An invalid signature is rejected. An absent signature requires an explicit warning and opt-in. The verified mark indicates publisher identity. It cannot guarantee that software is defect-free. Check a signed package locally with `python -m wollie_sdk verify app.wollie`.
+A community workflow/v1 package contains a single `app` object. An official release also has a hexadecimal Ed25519 signature over the domain separator and canonical manifest defined in [workflow.py](wollie_sdk/workflow.py). Verification uses the host's pinned public key. An invalid signature is rejected. An absent signature requires an explicit warning and opt-in. The verified mark indicates publisher identity. It cannot guarantee that software is defect-free. Check a signed workflow locally with `python -m wollie_sdk verify app.wollie`. Use `python -m wollie_sdk.mini_cli verify app.wollie` for mini apps.
 
 To run the SDK's own tests use `python -m pip install .` and `python -m unittest -v` in this repository.
