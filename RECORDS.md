@@ -1,6 +1,6 @@
 # Private records with confirmed writes
 
-Build a standalone mini app using SDK 0.4.0, Python 3.11+ and your own HTML, CSS and JavaScript. The app supplies the state machine, views and allowed changes. Wollie owns the storage, authenticated user, permission checks and confirmation screen. Each installation has its own private records. The app can start empty and works independently of any older workflow app.
+Build a standalone mini app using SDK 0.4.0 or later, Python 3.11+ and your own HTML, CSS and JavaScript. The app supplies the state machine, views and allowed changes. Wollie owns the storage, authenticated user, permission checks and confirmation screen. Each installation has its own private records. The app can start empty and works independently of any older workflow app. Use [mini/service-v1](SERVICES.md) for connected services. Its external proposals always require review, regardless of any preferences for private status changes.
 
 ## Run a small example
 

@@ -1,0 +1,217 @@
+# Connected services · mini/service-v1
+
+A service mini app can read named operations on a connection the user selects. It can ask Wollie to review a proposed change on that connection. The app receives a pending receipt. Only the trusted host can ask the user for a decision, perform the approved operation and verify the outcome.
+
+The first integration is [Argo](https://github.com/simonerom/Wollie-App-Argo). A compatible host can offer schools that belong to the current teacher on that server. Selecting a school authorizes the reviewed package to use that connection within the host's limits. The package never gets the OAuth tokens. Two schools can have identically named classes. Keep the opaque connection ID alongside each selected class, clear the view and drafts on a school change, and discard late replies from a previous selection.
+
+## Build a local example
+
+The example uses a fictional library with two branches. One branch allows reservation proposals and the other permits reading only. A compatible production server must implement a service before an installed app can use it. The library exists only in this offline example.
+
+From a checkout of this SDK version, use Python 3.11 or later.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+mkdir library
+```
+
+Save these four files under `library`. The first three go into the package. The last supplies sample data to the offline host.
+
+**manifest.json**
+
+```json
+{
+  "contract": "mini/service-v1",
+  "id": "reading_room",
+  "name": "Reading room",
+  "version": "0.1.0",
+  "service": "library",
+  "reads": {"books": {"operation": "books"}},
+  "writes": ["reserve"],
+  "tools": {"titles": {"description": "List books in this branch.", "inputs": []}}
+}
+```
+
+**backend.js**
+
+```js
+if (api.tool !== 'titles') throw Error('Unknown tool');
+return api.read('books', {});
+```
+
+The example below queries the UI bridge directly. A call to `Wollie.read` can also run the supplied backend as a read adapter. The host chooses which tools to expose to chat.
+
+**index.html**
+
+```html
+<h1>Reading room</h1>
+<label>Branch <select id="branch"></select></label>
+<ul id="books"></ul>
+<p id="status" role="status"></p>
+<script>
+const selector = document.querySelector('#branch');
+const list = document.querySelector('#books');
+const report = document.querySelector('#status');
+for (const {id, name} of Wollie.connections) selector.add(new Option(name, id));
+let view = 0;
+async function load() {
+  const request = ++view, connection = selector.value;
+  list.replaceChildren();
+  report.textContent = 'Loading…';
+  try {
+    const {items} = await Wollie.query(connection, 'books');
+    if (request !== view) return;
+    const allowed = Wollie.actions(connection).includes('reserve');
+    report.textContent = allowed ? '' : 'This branch is read-only.';
+    for (const book of items) {
+      const row = document.createElement('li');
+      row.textContent = book.title + ' ';
+      list.append(row);
+      if (!allowed) continue;
+      const button = document.createElement('button');
+      row.append(button);
+      button.textContent = 'Request reservation';
+      button.onclick = async () => {
+        if (button.disabled || request !== view) return;
+        button.disabled = true;
+        try {
+          const receipt = await Wollie.proposeService(connection, 'reserve', {book: book.id});
+          if (receipt.status !== 'pending_confirmation' || receipt.saved !== false) throw Error();
+          if (request === view) report.textContent = 'Waiting for your review in Wollie.';
+        } catch {
+          if (request === view) report.textContent = 'Check Wollie before trying again.';
+        }
+      };
+    }
+  } catch {
+    if (request === view) report.textContent = 'Books unavailable.';
+  }
+}
+selector.onchange = load;
+load();
+</script>
+```
+
+**fixtures.json**
+
+```json
+{
+  "allow": {
+    "service": "library",
+    "reads": {"books": {"operation": "books"}},
+    "writes": ["reserve"]
+  },
+  "connections": {
+    "north": {
+      "name": "North",
+      "context": {},
+      "replies": [
+        {"route": "books", "body": {}, "response": {"items": [{"id": "42", "title": "North atlas"}]}}
+      ]
+    },
+    "south": {
+      "name": "South",
+      "context": {"writes": []},
+      "replies": [
+        {"route": "books", "body": {}, "response": {"items": [{"id": "42", "title": "South atlas"}]}}
+      ]
+    }
+  },
+  "examples": [{"connection": "north", "route": "books", "body": {}}]
+}
+```
+
+Check the package and build the preview.
+
+```sh
+python -m wollie_sdk.mini_cli check library
+python -m wollie_sdk.mini_cli pack library --out app.wollie
+python -m wollie_sdk.mini_cli preview library --out ReadingRoom.html
+```
+
+Open `ReadingRoom.html`. Choose North, request a reservation, then inspect the latest proposal in the preview footer. Switch to South. The book has the same ID and a different title, and the reservation button disappears. Reload to clear the preview. Only use reviewed local source and fictional data. The offline preview replays exact reads and never sends requests to a provider. It does not emulate provider-specific validation or grant real approval.
+
+## Interface
+
+| Call | Effect |
+| --- | --- |
+| `Wollie.mode` | `'service'` on a service UI |
+| `Wollie.connections` | An array of `{id, name}` pairs for this installation. Treat IDs as opaque and names as untrusted display text. |
+| `Wollie.actions(connection)` | An array of currently offered proposal operations for that connection. Use it to hide or disable controls. The host rechecks permissions on use. |
+| `await Wollie.query(connection, operation, body = {})` | Reads the named operation. Select one connection explicitly. The response schema belongs to the service. |
+| `await Wollie.read(tool, {connection, ...input})` | Invokes the package's named read adapter with up to eight query calls on the selected connection. |
+| `await Wollie.proposeService(connection, operation, body)` | Requests trusted review of a single operation. A pending receipt does not imply execution or success. |
+
+An accepted request for the example returns `{"status":"pending_confirmation","saved":false,"operation":"reserve"}`. There is no app-facing confirm, batch approval or execution method. Leave the original data visible until a fresh read confirms a change. If the result is uncertain, check the host's review queue and the service before trying again. Never retry a write automatically. An individual user preference for private record status changes cannot waive provider confirmation.
+
+## Boundaries
+
+- Declare one service and 1–24 read operations. Each entry must have the exact form `"books":{"operation":"books"}`. Writes must list 1–16 distinct operation names, separate from the reads. The host maps names to trusted implementations. Packages cannot supply provider URLs, credentials or code for a provider write.
+- Service, app, tool, input and operation IDs use up to 21 lower-case letters, digits and internal underscores. Start with a letter. Avoid repeated underscores. Declare 1–8 tools with descriptions up to 180 characters and up to six unique input names each. The host supplies the connection.
+- Request bodies are JSON objects. Keep queries within 4,096 UTF-8 bytes and proposals within 28,672 bytes. Omit owner, authentication, connection, permission and decision fields. Service validators impose additional rules. Handle refused, unavailable, stale and read-only connections explicitly.
+- Use `textContent` for service data. Keep passwords, signed links, real documents, personal records and tokens out of code, fixture files and preview pages.
+- A package remains limited to 32 KiB including JSON encoding and any signature. The Ed25519 signature covers the bytes `b"Wollie mini service v1\0"` followed by the canonical UTF-8 payload. Other contract signatures cannot be reused. Checking structure, verifying the publisher and approving a specific installation are separate steps.
+- On upgrade, keep the same app ID and repository and increase the version. Existing read-only consent cannot authorize writes. A user must review the new capabilities and select connections on a compatible server. Retain the previous app and access to the original records until the new path has been tested. A package replacement cannot undo actions already submitted to a provider.
+
+## Argo operation reference
+
+Use the service ID `argo`. Choose a subset of the following operations that fits the app's purpose. A configured account can be read-only even when the package declares writes. Use the connected school's own data and permissions. Never borrow IDs or cached data from another school. Check `Wollie.actions(connection)` before offering each proposal. On the first managed Cloud integration, Argo changes remain disabled.
+
+Use calendar dates in `YYYY-MM-DD` format and local times in `HH:MM`. Send actual JSON booleans. Omit absent fields. Do not send explicit nulls. The host supplies the owner and provider connection. An ID is opaque and must come from the corresponding query.
+
+| Query | Body fields |
+| --- | --- |
+| `classes` | `date` |
+| `events`, `students`, `class_teachers`, `assessments` | `class_id`, `date` |
+| `journal` | `date` and at least one of `class_id` and `class_label`. Use the exact class label. |
+| `attendance` | `class_id`, `date` and optionally `period` (1–24) |
+| `assessment_grades` | `class_id`, `date`, `subject_id`, `assessment_id` |
+| `timetable`, `entry_reasons`, `noticeboard`, `school_schedule` | Empty object |
+| `notice_detail` | `message_id` |
+| `lessons` | `class_id`, `start`, `end` |
+| `receptions` | `start`, `end` |
+
+Keep date spans within 370 days. For list responses with a `next_offset`, repeat the identical query with that value in `offset` to fetch the next page. Check the returned school before rendering. Keep missing grades, missing attendance and unknown event visibility distinct from explicit values. Use the trusted host for attachments and account management.
+
+Event proposals require `class_id` and `date`. For timed events supply both `start_time` and `end_time`. Lesson proposals require `class_id`, `date` and `lesson_id` from the exact signed journal row. Multiple subjects can occupy the same numbered period.
+
+| Proposal | Additional fields and constraints |
+| --- | --- |
+| `create_event` | `description`, `visible_to_families` and optional times |
+| `update_event` | `event_id` and at least one change among `description`, `visible_to_families`, `target_date` or both times. Keep the original `date`. |
+| `delete_event` | `event_id` of the selected event |
+| `lesson_topic` | `scope` (`class` or `teacher`), `description` and optional `mode` (`append` or `replace`). For a class topic, optional `private_description` adds separate teacher-only text. |
+| `lesson_homework` | `scope`, `description` and optional `mode`. Class homework supports `slot` (1–3) and `due_date` or `clear_due_date`. Teacher-only homework uses slot 1 and has no due-date fields. |
+| `create_entry` | `student_id`, `time`, `reason_code` from the school's available reasons, and `needs_justification`. Absences are read-only. |
+| `record_grades` | `assessment_type` (`written`, `practical`, `oral`), `grades` (1–60 rows with `name` and `grade`), `visible_to_families`, `counts_for_average` and `description` (optional for oral). Send a single proposal for the group. |
+
+Two proposals apply to a school without a class ID.
+
+- `create_reception` requires `date`, `start_time`, `end_time`, `opens_days_before`, `closes_days_before`, `booking_time` and either `capacity` or `slot_minutes`. For a repeating schedule, add both `until` and `weekdays` (distinct values from 1–6). `location` is optional.
+- `set_school_schedule` updates local bell times in Wollie. Supply either `bells` (rows with `first`, `last`, `start`, `end`) or `start_time`, `period_minutes` and `period_count` with optional `breaks` (rows with `start`, `end` and optional `resume_at`). Both forms support `timezone` and `closed` dates. This setting leaves the register unchanged.
+
+For private lesson notes send `scope: "teacher"`. Never use the class field as a fallback. Only show an action as complete after verifying the result in the trusted host. A review can be declined, expire, or become stale if access changes.
+
+## Test in Python
+
+```python
+from pathlib import Path
+from wollie_sdk.mini import digest, fixture_for, pack
+from wollie_sdk.services import ServiceLab
+
+source = Path("library")
+principal = ("sample-family", "reader")
+host = ServiceLab("reading_room", None, principal, fixture_for(source))
+raw = pack(source)
+host.activate(raw, approved_digest=digest(raw), accept_unverified=True)
+client = host.bind(principal)
+assert client.query("north", "books")["items"][0]["title"] == "North atlas"
+assert client.actions("south") == []
+receipt = client.propose_service("north", "reserve", {"book": "42"})
+assert receipt["saved"] is False
+host.revoke()
+```
+
+The lab requires an exact match between the approved service declaration and `fixtures.json`'s `allow` object. Each query matches a single fixture by connection, operation and exact JSON body. Missing or duplicate samples fail. Each entry in `examples` must resolve to a fixture read. A connection can restrict writes with `context.writes`. Omit this field to simulate all declared writes. For deterministic date-sensitive previews, `context.date` may carry a fictional YYYY-MM-DD date, exposed as `connection.date` in the preview only. Use at most eight sample connections and 32 examples in a fixture file up to 32 KiB.

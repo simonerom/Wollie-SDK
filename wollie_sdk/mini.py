@@ -20,6 +20,8 @@ CONTRACT = "mini/read-v1"
 DOMAIN = b"Wollie mini read v1\0"
 RECORDS = "mini/records-v1"
 RECORD_DOMAIN = b"Wollie mini records v1\0"
+SERVICE = "mini/service-v1"
+SERVICE_DOMAIN = b"Wollie mini service v1\0"
 RECORD_READS = {"records": {"collection": "records"}, "detail": {"collection": "history"}}
 CHANGES = ("create", "edit", "move", "comment")
 _ID = re.compile("[a-z][a-z0-9_]{0,20}")
@@ -47,22 +49,33 @@ def record_model(manifest):
 
 
 def _validate(manifest):
-    require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS), "Unsupported package")
-    records = manifest["contract"] == RECORDS
-    _keys(manifest, "contract id version name reads tools" + (" model writes" if records else ""))
+    require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS, SERVICE),
+            "Unsupported package")
+    contract = manifest["contract"]
+    extra = {CONTRACT: "", RECORDS: " model writes", SERVICE: " service writes"}
+    _keys(manifest, "contract id version name reads tools" + extra[contract])
     require(_identifier(manifest["id"])
             and _text(manifest["name"], 50) and _text(manifest["version"], 18)
             and _VERSION.fullmatch(manifest["version"]), "Unsupported package")
     reads, tools = manifest["reads"], manifest["tools"]
-    if records:
+    require(type(reads) is dict and 0 < len(reads) <= (24 if contract == SERVICE else 12), "Invalid reads")
+    if contract == SERVICE:
+        require(_identifier(manifest["service"]), "Invalid service")
+        writes = manifest["writes"]
+        require(type(writes) is list and 0 < len(writes) <= 16
+                and all(_identifier(v) and v not in reads for v in writes)
+                and len(set(writes)) == len(writes), "Invalid service writes")
+    if contract == RECORDS:
         require(reads == RECORD_READS, "Only private record reads are allowed")
         writes = manifest["writes"]
         require(type(writes) is list and 0 < len(writes) <= len(CHANGES)
                 and all(v in CHANGES for v in writes) and len(set(writes)) == len(writes), "Invalid writes")
         record_model(manifest)
-    require(type(reads) is dict and 0 < len(reads) <= 12, "Invalid reads")
     for name, spec in reads.items():
         require(_identifier(name) and type(spec) is dict, "Invalid route")
+        if contract == SERVICE:
+            require(spec == {"operation": name}, "Invalid service read")
+            continue
         if "collection" in spec:
             _keys(spec, "collection")
             require(_identifier(spec["collection"]), "Invalid collection")
@@ -79,15 +92,10 @@ def _validate(manifest):
         require(_identifier(name) and _text(spec["description"], 180) and type(args) is list
                 and len(args) <= 6 and all(_identifier(k) and k != "connection" for k in args)
                 and len(set(args)) == len(args), "Invalid tool")
-    return RECORD_DOMAIN if records else DOMAIN
+    return {CONTRACT: DOMAIN, RECORDS: RECORD_DOMAIN, SERVICE: SERVICE_DOMAIN}[contract]
 
 
-def fixture_for(source: Path):
-    """Use only the lab's bounded local examples, never a referenced external file."""
-    path = source / "fixtures.json"
-    require(not path.is_symlink() and path.is_file() and path.stat().st_size <= MAX_PACKAGE,
-            "Missing or oversized local fixtures")
-    fixture = decode(path.read_bytes())
+def _validate_fixture(fixture):
     _keys(fixture, "allow connections examples")
     require(type(fixture["examples"]) is list and 0 < len(fixture["examples"]) <= 32,
             "Expected one to 32 sample calls")
@@ -98,6 +106,14 @@ def fixture_for(source: Path):
         require(_text(item["name"], 80) and type(item["context"]) is dict and type(item["replies"]) is list,
                 "Invalid sample binding")
     return fixture
+
+
+def fixture_for(source: Path):
+    """Use only the lab's bounded local examples, never a referenced external file."""
+    path = source / "fixtures.json"
+    require(not path.is_symlink() and path.is_file() and path.stat().st_size <= MAX_PACKAGE,
+            "Missing or oversized local fixtures")
+    return _validate_fixture(decode(path.read_bytes()))
 
 
 def _validate_sources(payload):
@@ -167,8 +183,9 @@ class Installation:
         manifest = verify(raw, self.author)["manifest"]
         require(manifest["contract"] == self._contract, "Wrong contract for this installation")
         require(manifest["id"] == self.app_id, "Wrong application")
-        require(manifest["reads"] == self._allow,
-                "Route outside host policy")
+        requested = ({key: manifest[key] for key in ("service", "reads", "writes")}
+                     if self._contract == SERVICE else manifest["reads"])
+        require(requested == self._allow, "Route outside host policy")
         version = manifest["version"]
         require(self._versions.get(version, approved_digest) == approved_digest, "Version already bound")
         if self._versions:
@@ -194,7 +211,11 @@ class Installation:
                     and self._active(scope), "Grant expired")
 
         check()
-        return Session(check, data, self._connections,
+        session = Session
+        if self._contract == SERVICE:
+            from .services import ServiceSession
+            session = ServiceSession
+        return session(check, data, self._connections,
                        lambda ref, route, body: self._transport(scope, ref, route, body))
 
 

@@ -2,16 +2,18 @@
 
 ## Build a custom interface
 
-[Build an app with confirmed changes](RECORDS.md) · [Build a read-only mini app](MINI_LAB.md)
+[Request changes to a connected service](SERVICES.md) · [Work with private records](RECORDS.md) · [Build a read-only mini app](MINI_LAB.md)
 
-SDK 0.4.0 adds apps with their own private records. Your app supplies its interface, states and permitted actions. Wollie shows the actual proposed changes and asks the user to confirm before writing. You can develop with synthetic data without installing the private Wollie source or connecting an account.
+SDK 0.5.0 adds service mini apps. Your app can query approved connections and propose changes for review in Wollie. The host owns authentication, access checks, confirmation and execution. [Try the offline service example](SERVICES.md) using fictional data and no account, Docker runtime or private Wollie source.
+
+[Download the 0.5.0 developer kit](https://github.com/simonerom/Wollie-SDK/releases/download/v0.5.0/Wollie-Developer-Kit-0.5.0.zip) and open **Argo.html**. Switch between two fictional schools, select a signed lesson and propose a teacher-only note. The [Argo source](https://github.com/simonerom/Wollie-App-Argo/tree/v0.3.0) includes a complete example and offline tests. A real connection requires a compatible server that implements the selected service.
 
 Try the [standalone Task example](https://github.com/simonerom/Wollie-App-Task/tree/v0.4.0) with an offline preview from a clean checkout.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.4.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.5.0.zip
 git clone --branch v0.4.0 https://github.com/simonerom/Wollie-App-Task.git
 python -m wollie_sdk.mini_cli preview Wollie-App-Task --out Task.html
 ```
@@ -20,11 +22,12 @@ Open `Task.html` in your browser. The demo uses fictional records and resets on 
 
 | What you want to build | Contract | SDK commands |
 | --- | --- | --- |
+| An interface that reads a connected service and requests review of external changes | `mini/service-v1` | `python -m wollie_sdk.mini_cli` |
 | A custom interface with private records, comments and individually confirmed changes | `mini/records-v1` | `python -m wollie_sdk.mini_cli` |
 | A custom read-only interface for an approved data source | `mini/read-v1` | `python -m wollie_sdk.mini_cli` |
 | An app with a state machine, editable records and comments | `workflow/v1` | `python -m wollie_sdk` |
 
-All three use an `app.wollie` asset. Their formats, signature checks and update paths are distinct. A read-only viewer requires access to the original data source. An app using `mini/records-v1` can start with an empty archive. Keep existing workflow releases on their original update channel.
+All four use an `app.wollie` asset. Their formats, signature checks and update paths are distinct. A read-only viewer requires access to the original data source. An app using `mini/records-v1` can start with an empty archive. A service app needs a supported connector and explicit user consent on the target server. Keep existing workflow releases on their original update channel.
 
 ## Stable contract · workflow/v1
 
@@ -35,7 +38,7 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.4.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.5.0.zip
 git clone --branch v0.2.0 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v

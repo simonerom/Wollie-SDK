@@ -31,7 +31,7 @@ def main():
     for action, help_text in (
         ("check", "Check local package structure without running scripts or checking server permissions"),
         ("pack", "Build an unsigned package from the three local app files"),
-        ("preview", "Preview with local fixtures (read-only contracts require Docker)"),
+        ("preview", "Preview with local fixtures (service previews run without Docker)"),
         ("verify", "Check a packaged release against Wollie's pinned publisher key"),
     ):
         cmd = commands.add_parser(action, help=help_text)

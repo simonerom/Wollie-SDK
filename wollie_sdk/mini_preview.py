@@ -5,7 +5,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from .mini import Lab, RECORDS, digest, fixture_for, pack, verify
+from .mini import Lab, RECORDS, SERVICE, digest, fixture_for, pack, verify
 from .workflow import canonical
 
 # No server, network transport, persistent session or embedding in a production WebView.
@@ -42,6 +42,12 @@ def preview(source, output):
         print(f"{manifest['name']} {manifest['version']} · local sample changes · {len(raw)} bytes · {output}")
         return
     fixture = fixture_for(source)
+    if manifest["contract"] == SERVICE:
+        from .service_preview import render_service
+        page = render_service(raw, author, payload, fixture)
+        output.write_text(page, encoding="utf-8")
+        print(f"{manifest['name']} {manifest['version']} · offline service · {len(raw)} bytes · {output}")
+        return
     lab = Lab(manifest["id"], author, ("sample", "preview"), fixture)
     lab.activate(raw, approved_digest=digest(raw))
     session = lab.bind(lab.principal)

@@ -1,6 +1,6 @@
 # Custom mini apps · mini/read-v1
 
-For private records with confirmed edits, follow the [mini/records-v1 guide](RECORDS.md). The read-only contract below remains unchanged.
+For private records with confirmed edits, follow the [mini/records-v1 guide](RECORDS.md). For reviewed changes to connected services, see [mini/service-v1](SERVICES.md). The read-only contract below remains unchanged.
 
 The [v0.3.0 preview announcement](https://github.com/simonerom/Wollie-SDK/releases/tag/v0.3.0) describes the client and host requirements. Develop from an app directory with Python 3.11+ and use Docker for offline previews. You do not need the private host repository or a production login.
 
