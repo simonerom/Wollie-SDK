@@ -1,0 +1,127 @@
+{
+  "allow": {
+    "service": "portfolio",
+    "reads": {
+      "assets": {
+        "operation": "assets"
+      }
+    },
+    "writes": [
+      "add_account"
+    ]
+  },
+  "connections": {
+    "personal": {
+      "name": "Demo portfolio",
+      "context": {},
+      "replies": [
+        {
+          "route": "assets",
+          "body": {},
+          "response": {
+            "items": [
+              {
+                "symbol": "ETH",
+                "name": "Ethereum",
+                "quantity": 1.75,
+                "coinId": "ethereum",
+                "value": {
+                  "usd": 5250
+                },
+                "sharePct": 52.5
+              },
+              {
+                "symbol": "BTC",
+                "name": "Bitcoin",
+                "quantity": 0.03,
+                "coinId": "bitcoin",
+                "value": {
+                  "usd": 3000
+                },
+                "sharePct": 30
+              }
+            ],
+            "accounts": [
+              {
+                "id": 1,
+                "label": "Sample account",
+                "kind": "manual",
+                "unpriced": 1,
+                "coins": 5
+              }
+            ],
+            "total": {
+              "usd": 10000
+            },
+            "overlapCount": 0,
+            "stale": false,
+            "asOf": "2026-07-07T12:00:00Z",
+            "next": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "route": "assets",
+          "body": {
+            "cursor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "response": {
+            "items": [
+              {
+                "symbol": "SOL",
+                "name": "Solana",
+                "quantity": 10,
+                "coinId": "solana",
+                "value": {
+                  "usd": 1250
+                },
+                "sharePct": 12.5
+              },
+              {
+                "symbol": "USDC",
+                "name": "USD Coin",
+                "quantity": 500,
+                "coinId": "usd-coin",
+                "value": {
+                  "usd": 500
+                },
+                "sharePct": 5
+              },
+              {
+                "symbol": "DEMO",
+                "name": "Example token",
+                "quantity": 5,
+                "coinId": "sym:DEMO",
+                "value": null,
+                "sharePct": null,
+                "unpriced": "unknown"
+              },
+              {
+                "symbol": "LINK",
+                "name": "Chainlink",
+                "quantity": 0,
+                "coinId": "chainlink",
+                "value": null,
+                "sharePct": 0
+              }
+            ],
+            "next": null
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "connection": "personal",
+      "route": "assets",
+      "body": {}
+    },
+    {
+      "connection": "personal",
+      "route": "assets",
+      "body": {
+        "cursor": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  ]
+}

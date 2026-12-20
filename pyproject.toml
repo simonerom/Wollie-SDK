@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wollie-sdk"
-version = "0.5.0"
+version = "0.6.0"
 description = "Wollie SDK for mini apps, private records, service proposals and offline previews"
 requires-python = ">=3.11"
 dependencies = ["cryptography>=43"]
@@ -13,4 +13,4 @@ dependencies = ["cryptography>=43"]
 packages = ["wollie_sdk"]
 
 [tool.setuptools.package-data]
-wollie_sdk = ["records_preview.js", "service_preview.js"]
+wollie_sdk = ["records_preview.js", "service_preview.js", "services.json"]

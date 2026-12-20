@@ -42,6 +42,12 @@ def _body(body, limit):
 class ServiceSession(Session):
     """The mini app may ask for review. There is no decision or execution API."""
 
+    def chat_read(self, connection, tool):
+        """Replay a declared host read without executing package JavaScript."""
+        tools = self.manifest["tools"]
+        require(_identifier(tool) and tool in tools and "route" in tools[tool], "Unknown chat read")
+        return self.query(connection, tools[tool]["route"])
+
     @property
     def connections(self):
         items = super().connections

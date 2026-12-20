@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from .mini import digest, pack, verify
 from .mini_preview import preview
+from .service_catalog import check_service
 from .workflow import MAX_PACKAGE, PUBLISHER, Invalid, decode, require
 
 
@@ -29,7 +30,7 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m wollie_sdk.mini_cli", description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     for action, help_text in (
-        ("check", "Check local package structure without running scripts or checking server permissions"),
+        ("check", "Check package structure and compare versioned services with an offline catalog"),
         ("pack", "Build an unsigned package from the three local app files"),
         ("preview", "Preview with local fixtures (service previews run without Docker)"),
         ("verify", "Check a packaged release against Wollie's pinned publisher key"),
@@ -38,6 +39,10 @@ def main():
         cmd.add_argument("source", type=Path, metavar="PACKAGE" if action == "verify" else "DIRECTORY")
         if action in ("pack", "preview"):
             cmd.add_argument("--out", type=Path, required=True)
+        if action == "check":
+            cmd.add_argument("--catalog", type=Path, help="Local service catalog JSON instead of the SDK snapshot")
+            cmd.add_argument("--client", type=int, help="Target Wollie client build for a versioned service")
+            cmd.add_argument("--host", help="Target server version for a versioned service")
     args = parser.parse_args()
     if args.action == "verify":
         verify_release(args.source)
@@ -47,6 +52,9 @@ def main():
         return
     raw = pack(args.source)
     app = verify(raw, None)["manifest"]
+    if args.action == "check" and ("requires" in app or any(
+            value is not None for value in (args.catalog, args.client, args.host))):
+        check_service(app, catalog=args.catalog, client=args.client, host=args.host)
     print(app["id"], app["version"], "unverified", digest(raw))
     if args.action == "pack":
         with args.out.open("xb") as file:

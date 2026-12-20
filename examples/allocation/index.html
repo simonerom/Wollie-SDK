@@ -1,0 +1,163 @@
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f6f7; color: #152f37; font: 16px/1.5 system-ui,sans-serif }
+  main { width: min(96%,780px); margin: auto; padding: 18px 8px 36px }
+  header, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(24px,5vw,36px); letter-spacing: -.035em }
+  h2 { font-size: 19px }
+  header { margin-bottom: 16px }
+  small, .note { font-size: 14px; color: #49606a }
+  section, aside { background: white; border-radius: 20px; padding: clamp(16px,4vw,28px); margin-bottom: 14px }
+  .hero { background: #14373e; color: #fff }
+  .hero small { color: #c5e0dc }
+  #total { font-size: clamp(28px,6vw,46px); letter-spacing: -.03em; overflow-wrap: anywhere }
+  #coverage { margin-top: 12px; color: #fce8bb; font-size: 14px }
+  #cutoff { width: 100%; margin: 16px 0 8px; accent-color: #047867 }
+  button, input { font: inherit }
+  button { cursor: pointer; border: 0; padding: 10px 15px; color: white; background: #056d60; border-radius: 12px; font-weight: 600 }
+  button:disabled { background: #dce5e6; color: #4c6369; cursor: default }
+  ul { padding: 0; margin: 0; list-style: none }
+  li { border-top: 1px solid #e6ecef; margin-top: 14px; padding-top: 14px }
+  .row div { overflow-wrap: anywhere; min-width: 0 }
+  .amount { text-align: right; font-variant-numeric: tabular-nums }
+  .bar { background: #e8eff0; height: 7px; border-radius: 5px; margin-top: 8px; overflow: hidden }
+  .bar span { display: block; height: 100%; background: #088470 }
+  .above span { background: #b8590a }
+  #account { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin-top: 12px }
+  input[type=text] { padding: 10px; min-width: 0; border: 1px solid #94a4b0; border-radius: 10px }
+  #status { margin-top: 10px }
+  [hidden] { display: none !important }
+  @media (max-width: 470px) { #account { grid-template-columns: 1fr } }
+</style>
+<main lang="en">
+  <header><h1>Allocation</h1><button id="refresh">Refresh</button></header>
+  <p id="loading" role="status">Reading holdings…</p>
+  <div id="report" hidden>
+    <section class="hero">
+      <small>Known value · USD</small>
+      <h2 id="total"></h2>
+      <small id="date"></small>
+      <p id="coverage"></p>
+    </section>
+    <section>
+      <div class="row">
+        <h2><label for="cutoff">Highlight above</label></h2>
+        <strong id="percent"></strong>
+      </div>
+      <input id="cutoff" type="range" min="5" max="80" step="5" value="25">
+      <p id="count" class="note" role="status"></p>
+      <ul id="rows"></ul>
+    </section>
+  </div>
+  <aside id="proposal" hidden>
+    <h2>New manual account</h2>
+    <p class="note">Wollie will ask you to review the account name before creating it.</p>
+    <div id="account">
+      <input id="label" aria-label="Account name" type="text" maxlength="40" placeholder="Account name" autocomplete="off">
+      <button id="request" disabled>Request review</button>
+    </div>
+    <p id="status" role="status"></p>
+  </aside>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const connection = Wollie.connections[0]?.id;
+  const usd = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
+  const percent = new Intl.NumberFormat('en-US', {maximumFractionDigits: 1});
+  let holdings = [];
+  let sent = false;
+
+  function element(tag, value = '', style = '') {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    node.className = style;
+    return node;
+  }
+
+  function render() {
+    const cutoff = Number(byId('cutoff').value);
+    const above = holdings.filter(item => item.sharePct > cutoff).length;
+    byId('percent').textContent = cutoff + '%';
+    byId('count').textContent = holdings.length
+      ? above + ' of ' + holdings.length + ' priced positions above the threshold'
+      : 'No priced holdings to compare.';
+    byId('rows').replaceChildren(...holdings.map(item => {
+      const row = element('li');
+      const main = element('div', '', 'row');
+      const coin = element('div');
+      const amount = element('div', '', 'amount');
+      coin.append(element('strong', item.symbol), element('br'), element('small', item.name || item.coinId));
+      amount.append(element('strong', percent.format(item.sharePct) + '%'), element('br'), element('small', usd.format(item.value.usd)));
+      main.append(coin, amount);
+      const above = item.sharePct > cutoff;
+      const bar = element('div', '', above ? 'bar above' : 'bar');
+      bar.setAttribute('aria-hidden', 'true');
+      const fill = element('span');
+      fill.style.width = Math.min(100, Math.max(0, item.sharePct)) + '%';
+      bar.append(fill);
+      row.append(main, bar);
+      if (above) coin.append(element('br'), element('small', 'Above threshold'));
+      return row;
+    }));
+  }
+
+  async function load() {
+    if (byId('refresh').disabled) return;
+    byId('refresh').disabled = true;
+    byId('report').hidden = byId('proposal').hidden = true;
+    byId('loading').textContent = 'Reading holdings…';
+    holdings = [];
+    byId('rows').replaceChildren();
+    try {
+      const first = await Wollie.read('allocation_snapshot', {connection});
+      const items = [...first.items];
+      let next = first.next;
+      for (let n = 1; next && n < 8; n++) {
+        const part = await Wollie.query(connection, 'assets', {cursor: next});
+        items.push(...part.items);
+        next = part.next;
+      }
+      const held = items.filter(item => item.quantity > 0);
+      holdings = held.filter(item => Number.isFinite(item.value?.usd) && Number.isFinite(item.sharePct))
+        .sort((a, b) => b.sharePct - a.sharePct);
+      byId('total').textContent = Number.isFinite(first.total?.usd) ? usd.format(first.total.usd) : 'Unavailable';
+      byId('date').textContent = first.asOf ? 'Oldest price · ' + new Date(first.asOf).toLocaleString() : '';
+      const warnings = [];
+      if (next) warnings.push('Partial list. The chart covers the first eight pages.');
+      if (held.length > holdings.length) warnings.push('Positions without prices are excluded.');
+      if (first.stale) warnings.push('Some prices are cached.');
+      if (first.overlapCount) warnings.push('Some balances may overlap.');
+      if (first.accounts.some(a => a.dropped || a.unlisted || a.reading || (a.status && a.status !== 'ok')))
+        warnings.push('Account coverage may be incomplete.');
+      byId('coverage').textContent = warnings.join(' ');
+      byId('loading').textContent = '';
+      render();
+      byId('report').hidden = false;
+      byId('proposal').hidden = !Wollie.actions(connection).includes('add_account');
+    } catch {
+      byId('loading').textContent = 'Portfolio unavailable. Check your connection and permissions in Wollie.';
+    } finally {
+      byId('refresh').disabled = false;
+    }
+  }
+
+  byId('label').oninput = () => { byId('request').disabled = sent || !byId('label').value.trim(); };
+  byId('request').onclick = async () => {
+    const label = byId('label').value.trim();
+    if (sent || !label) return;
+    sent = true;
+    byId('request').disabled = byId('label').disabled = true;
+    byId('status').textContent = 'Requesting review…';
+    try {
+      const receipt = await Wollie.proposeService(connection, 'add_account', {label});
+      if (receipt.status !== 'pending_confirmation' || receipt.saved !== false) throw Error();
+      byId('status').textContent = 'Pending review in Wollie. The account has not been created yet.';
+    } catch {
+      byId('status').textContent = 'Check the review queue and account list in Wollie before trying again.';
+    }
+  };
+  byId('cutoff').oninput = render;
+  byId('refresh').onclick = load;
+  load();
+</script>

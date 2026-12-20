@@ -48,12 +48,29 @@ def record_model(manifest):
                      "version": manifest["version"], "repository": "local/mini", "permissions": ["records.private"]})
 
 
+def _positive_number(value):
+    return type(value) is int and 0 < value <= 999999999
+
+
+def _requirements(value):
+    _keys(value, "api min_client min_host schema_min schema_max")
+    require(all(_positive_number(value[field]) for field in ("api", "min_client", "schema_min", "schema_max"))
+            and _text(value["min_host"], 18) and _VERSION.fullmatch(value["min_host"])
+            and value["schema_min"] <= value["schema_max"], "Invalid service requirements")
+
+
 def _validate(manifest):
     require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS, SERVICE),
             "Unsupported package")
     contract = manifest["contract"]
     extra = {CONTRACT: "", RECORDS: " model writes", SERVICE: " service writes"}
+    extended = contract == SERVICE and "requires" in manifest
+    if extended:
+        extra[SERVICE] += " requires summary"
     _keys(manifest, "contract id version name reads tools" + extra[contract])
+    if extended:
+        _requirements(manifest["requires"])
+        require(_text(manifest["summary"], 240), "Invalid service summary")
     require(_identifier(manifest["id"])
             and _text(manifest["name"], 50) and _text(manifest["version"], 18)
             and _VERSION.fullmatch(manifest["version"]), "Unsupported package")
@@ -62,7 +79,7 @@ def _validate(manifest):
     if contract == SERVICE:
         require(_identifier(manifest["service"]), "Invalid service")
         writes = manifest["writes"]
-        require(type(writes) is list and 0 < len(writes) <= 16
+        require(type(writes) is list and (0 if extended else 1) <= len(writes) <= 16
                 and all(_identifier(v) and v not in reads for v in writes)
                 and len(set(writes)) == len(writes), "Invalid service writes")
     if contract == RECORDS:
@@ -87,7 +104,12 @@ def _validate(manifest):
                 and urlsplit(url).hostname and spec["method"] in ("GET", "POST"), "Invalid route")
     require(type(tools) is dict and 0 < len(tools) <= 8, "Invalid tools")
     for name, spec in tools.items():
-        _keys(spec, "description inputs")
+        if extended and type(spec) is dict and "route" in spec:
+            _keys(spec, "description inputs route")
+            require(_identifier(spec["route"]) and spec["route"] in reads and spec["inputs"] == [],
+                    "Chat requires a declared read with no inputs")
+        else:
+            _keys(spec, "description inputs")
         args = spec["inputs"]
         require(_identifier(name) and _text(spec["description"], 180) and type(args) is list
                 and len(args) <= 6 and all(_identifier(k) and k != "connection" for k in args)

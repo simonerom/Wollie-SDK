@@ -1,5 +1,26 @@
 # Wollie SDK
 
+## Build a different app on an existing service
+
+SDK 0.6.0 includes [Allocation](examples/allocation), an independent app using the Portfolio service. It has its own layout, concentration filter and read tool for chat. It also proposes a manual account for individual review. Its repository, app ID and interface belong to the author. All it needs from Wollie is a supported service and the user's consent.
+
+Service maintainers can also [build and inspect the privileged components offline](ENGINES.md). These components ship only with reviewed server updates.
+
+From this SDK checkout with Python 3.11 or later, try the example with fictional data.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+python -m wollie_sdk.mini_cli check examples/allocation --client 200 --host 0.7.13
+python -m wollie_sdk.mini_cli preview examples/allocation --out Allocation.html
+python -m wollie_sdk.mini_cli pack examples/allocation --out app.wollie
+```
+
+Open `Allocation.html` in your browser. The preview runs offline. The target versions above are the minimums for the extended contract in this source tree. Check your installed versions before testing a real account.
+
+See the [service catalog](wollie_sdk/services.json), the [Portfolio reference](SERVICES.md#portfolio-operation-reference) and [the steps to publish your own app](examples/allocation/README.md). A new service that needs additional privileges still requires a reviewed connector in Wollie.
+
 ## Build a custom interface
 
 [Request changes to a connected service](SERVICES.md) · [Work with private records](RECORDS.md) · [Build a read-only mini app](MINI_LAB.md)
@@ -13,7 +34,7 @@ Try the [standalone Task example](https://github.com/simonerom/Wollie-App-Task/t
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.5.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.6.0.zip
 git clone --branch v0.4.0 https://github.com/simonerom/Wollie-App-Task.git
 python -m wollie_sdk.mini_cli preview Wollie-App-Task --out Task.html
 ```
@@ -38,7 +59,7 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.5.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.6.0.zip
 git clone --branch v0.2.0 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v

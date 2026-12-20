@@ -1,0 +1,84 @@
+[
+  {
+    "api": 1,
+    "service": "argo",
+    "resource": "schools",
+    "selection": "multiple",
+    "label": "Argo",
+    "consent": "Access data from the schools you select. Each register change needs your confirmation.",
+    "reads": {
+      "assessment_grades": "Grades",
+      "assessments": "Assessments",
+      "attendance": "Attendance",
+      "class_teachers": "Teachers",
+      "classes": "Classes",
+      "entry_reasons": "Entry reasons",
+      "events": "Class events",
+      "journal": "Lesson journal",
+      "lessons": "Lesson history",
+      "notice_detail": "Notice details",
+      "noticeboard": "Noticeboard",
+      "receptions": "Parent meetings",
+      "school_schedule": "School times",
+      "students": "Students",
+      "timetable": "Timetable"
+    },
+    "writes": {
+      "create_entry": "Record an entry",
+      "create_event": "Create an event",
+      "create_reception": "Schedule parent meetings",
+      "delete_event": "Delete an event",
+      "lesson_homework": "Edit homework",
+      "lesson_topic": "Edit lesson topics and personal notes",
+      "record_grades": "Record grades",
+      "set_school_schedule": "Change school times",
+      "update_event": "Change an event"
+    },
+    "chat_reads": [
+      "entry_reasons",
+      "noticeboard",
+      "school_schedule",
+      "timetable"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.13",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
+  },
+  {
+    "api": 1,
+    "service": "portfolio",
+    "resource": "holdings",
+    "selection": "single",
+    "label": "Portfolio",
+    "consent": "Access your personal portfolio. Each change needs your confirmation. Trading and transfers are unavailable.",
+    "reads": {
+      "account": "Account balances",
+      "asset": "Asset details, balances and plan",
+      "assets": "Holdings, accounts, prices and monitoring rules",
+      "history": "Portfolio value history",
+      "transactions": "Transaction history"
+    },
+    "writes": {
+      "add_account": "Create a manual account",
+      "follow_coin": "Watch an asset",
+      "refresh_account": "Refresh account balances",
+      "rename_account": "Rename an account",
+      "set_account_coin": "Edit or remove a balance",
+      "set_plan": "Edit an asset plan",
+      "set_rules": "Edit monitoring rules",
+      "set_small": "Change small position visibility"
+    },
+    "chat_reads": [
+      "assets"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.13",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
+  }
+]

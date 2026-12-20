@@ -4,6 +4,51 @@ A service mini app can read named operations on a connection the user selects. I
 
 The first integration is [Argo](https://github.com/simonerom/Wollie-App-Argo). A compatible host can offer schools that belong to the current teacher on that server. Selecting a school authorizes the reviewed package to use that connection within the host's limits. The package never gets the OAuth tokens. Two schools can have identically named classes. Keep the opaque connection ID alongside each selected class, clear the view and drafts on a school change, and discard late replies from a previous selection.
 
+## Declare compatibility and chat reads
+
+[Allocation](examples/allocation/manifest.json) is a working versioned manifest. Choose your own `id`, name and release version. Use the existing service ID for access to that service. Ask only for the operations you need. The host supplies the consent text, operation labels, data category and connection choices.
+
+To use version checks, add **both** `summary` and `requires` to a `mini/service-v1` manifest. The summary is one printable line of up to 240 characters with no surrounding whitespace. It describes the app to users and chat. The following example accepts service API 1 and schema 1 with client build 200 and host 0.7.13 or newer.
+
+```json
+{
+  "summary": "Explore how much each priced position contributes to the portfolio.",
+  "requires": {
+    "api": 1,
+    "min_client": 200,
+    "min_host": "0.7.13",
+    "schema_min": 1,
+    "schema_max": 1
+  }
+}
+```
+
+Use a numeric three-part host version. All other fields in `requires` are positive integers up to 999999999. The service API must match exactly. The live schema must fit both the host's supported range and your app's inclusive range. Check that you support each version before widening that range. The stricter client and host minimums apply. The versions above concern the extension. Existing manifests without either field retain their original compatibility rules.
+
+For an app that only reads, declare `"writes": []` with these fields. To allow chat to read a specific operation, add `"route"` to a tool with empty `inputs`. The chosen operation must appear in both the manifest's `reads` and the service's `chat_reads`. This example belongs inside `tools`.
+
+```json
+{
+  "allocation_snapshot": {
+    "description": "Read the first holdings page for this profile, with prices and account coverage.",
+    "inputs": [],
+    "route": "assets"
+  }
+}
+```
+
+Chat sends an empty object to this read for the chosen connection. The host applies the current grant and calls the service directly. Package JavaScript stays in the isolated interface. The UI can use `Wollie.read` to run a local read adapter or `Wollie.query` to request pages. If the first response has a continuation, a single chat read covers only the first page. Keep labels and returned content separate from instructions. Leave off `route` for UI-only tools. The declaration never authorizes chat to change data.
+
+The [SDK snapshot](wollie_sdk/services.json) lists operations and compatibility requirements. The following checks are local and run without a Wollie account.
+
+```sh
+python -m wollie_sdk.mini_cli check examples/allocation
+python -m wollie_sdk.mini_cli check examples/allocation --client 200 --host 0.7.13
+python -m wollie_sdk.mini_cli check examples/allocation --catalog wollie_sdk/services.json
+```
+
+The first check compares an extended manifest with the bundled snapshot. The second also tests a target build and server release. The third accepts a local snapshot such as one supplied by a newer host. These checks cover operation names and versions. The server independently checks its policy, field types, connections and permissions. A catalog, preview or package cannot grant access. Packing validates the structure independently so authors can target a newly published connector. The preview uses the fictional operations from `fixtures.json`. To test a chat read in a bound `ServiceLab` session, use `session.chat_read("personal", "allocation_snapshot")`.
+
 ## Build a local example
 
 The example uses a fictional library with two branches. One branch allows reservation proposals and the other permits reading only. A compatible production server must implement a service before an installed app can use it. The library exists only in this offline example.
@@ -148,12 +193,41 @@ An accepted request for the example returns `{"status":"pending_confirmation","s
 
 ## Boundaries
 
-- Declare one service and 1–24 read operations. Each entry must have the exact form `"books":{"operation":"books"}`. Writes must list 1–16 distinct operation names, separate from the reads. The host maps names to trusted implementations. Packages cannot supply provider URLs, credentials or code for a provider write.
+- Declare one service and 1–24 read operations. Each entry must have the exact form `"books":{"operation":"books"}`. Writes list 1–16 distinct operation names, separate from the reads. Versioned manifests can also request zero writes. The host maps names to trusted implementations. Packages cannot supply provider URLs, credentials or code for a provider write.
 - Service, app, tool, input and operation IDs use up to 21 lower-case letters, digits and internal underscores. Start with a letter. Avoid repeated underscores. Declare 1–8 tools with descriptions up to 180 characters and up to six unique input names each. The host supplies the connection.
 - Request bodies are JSON objects. Keep queries within 4,096 UTF-8 bytes and proposals within 28,672 bytes. Omit owner, authentication, connection, permission and decision fields. Service validators impose additional rules. Handle refused, unavailable, stale and read-only connections explicitly.
 - Use `textContent` for service data. Keep passwords, signed links, real documents, personal records and tokens out of code, fixture files and preview pages.
 - A package remains limited to 32 KiB including JSON encoding and any signature. The Ed25519 signature covers the bytes `b"Wollie mini service v1\0"` followed by the canonical UTF-8 payload. Other contract signatures cannot be reused. Checking structure, verifying the publisher and approving a specific installation are separate steps.
 - On upgrade, keep the same app ID and repository and increase the version. Existing read-only consent cannot authorize writes. A user must review the new capabilities and select connections on a compatible server. Retain the previous app and access to the original records until the new path has been tested. A package replacement cannot undo actions already submitted to a provider.
+
+## Portfolio operation reference
+
+Use the service ID `portfolio`. It offers one personal connection on the selected server and profile. Get its opaque ID from `Wollie.connections`. The [Allocation example](examples/allocation) uses just `assets` and `add_account`. The [full Portfolio example](https://github.com/simonerom/Wollie-App-Portfolio/tree/v0.2.0) shows additional queries and forms.
+
+| Read | Body | Response |
+| --- | --- | --- |
+| `assets` | `{}`, then `{"cursor":"…"}` for each next page | The first page includes `accounts`, `total`, `rules`, `asOf`, `balancesAsOf`, `stale` and `overlapCount`. Each page has `items` and `next`. |
+| `asset` | `symbol` and `coin` from the row's `symbol` and `coinId` | Holding, plan, per-account balances and market information where available |
+| `account` | Numeric account `id` and optional `offset` from the prior page's `next` | `items`, `revision`, `readAt` and `next` |
+| `history` | `currency` of `usd`, `eur` or `btc` and `range` of `24h`, `7d`, `30d`, `90d`, `180d`, `1y` or `all` | Selected `range`, `available` ranges and `points` |
+| `transactions` | Wallet `id`, `chain`, `category`, `since`, `until` and optional `cursor` | Check `status` and `complete`. On success, use `items` and follow `next` even on an empty page. |
+
+For assets, a zero quantity marks a watch. An unpriced holding may have a null `value` and `sharePct`. Display missing prices and possible overlaps separately. Preserve the first page's metadata. Follow a nonempty `next` as an opaque, temporary cursor on the same connection. Bound the number of pages and flag partial coverage. Only `assets` is available as a direct chat read in this snapshot.
+
+For transactions use UTC dates in `YYYY-MM-DD` format with an inclusive start and exclusive end. The recognized chain identifiers are `eth`, `base`, `polygon`, `arb`, `op`, `btc`, `sui`, `sol`, `iotex` and `bsc`. Choose a category of `transactions`, `tokens` or `internal`. Coverage varies by network. Keep all filters unchanged when supplying a cursor. An unavailable or unsupported query gives no evidence that the wallet was inactive.
+
+| Proposal | Body fields |
+| --- | --- |
+| `add_account` | `label` for a new manual account, trimmed, 1–40 characters |
+| `rename_account` | `id`, `rev`, `label` |
+| `refresh_account` | `id` and `rev` of a wallet |
+| `set_account_coin` | Manual account `id`, `rev`, `symbol` and decimal string `amount`. Zero requests removal of the balance. |
+| `follow_coin` | `symbol` of 1–15 letters or digits |
+| `set_small` | Boolean `hide` |
+| `set_rules` | `rev` from `rules.revision`, `rules` text and `news_wait_min` as a string of minutes up to 1440 |
+| `set_plan` | `symbol`, `coin`, `rev` from `plan.at` or `"none"` for no prior plan, `thesis`, `wrong_if`, `size_rule`, `reentry_rule`, decimal string `level` or an empty string, and `level_close` of `4h` or `1d` |
+
+For account proposals take `rev` from the account's `updatedAt` or its detail's `revision`. Use the exact values read for the record under review. A stale revision requires a new read and review. Queries and proposals can be denied if a service is paused, an account becomes unavailable or the user loses access. Keep wallet credentials out of the app. These operations cannot send funds or execute trades.
 
 ## Argo operation reference
 
