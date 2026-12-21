@@ -242,6 +242,9 @@ Use calendar dates in `YYYY-MM-DD` format and local times in `HH:MM`. Send actua
 | `journal` | `date` and at least one of `class_id` and `class_label`. Use the exact class label. |
 | `attendance` | `class_id`, `date` and optionally `period` (1–24) |
 | `assessment_grades` | `class_id`, `date`, `subject_id`, `assessment_id` |
+| `colleague_journal`, `shared_assessments`, `oral_marks` | `class_id`, `date`. Shared topics and signatures on the day, visible colleague tests through that day, or visible oral marks on that day, respectively. |
+| `shared_grades` | `class_id`, `date`, `subject_id`, `assessment_id` from a shared assessment |
+| `signature_subjects` | `class_id`, `date`, `period` (1–24). Lists available extra subjects. |
 | `timetable`, `entry_reasons`, `noticeboard`, `school_schedule` | Empty object |
 | `notice_detail` | `message_id` |
 | `lessons` | `class_id`, `start`, `end` |
@@ -249,13 +252,18 @@ Use calendar dates in `YYYY-MM-DD` format and local times in `HH:MM`. Send actua
 
 Keep date spans within 370 days. For list responses with a `next_offset`, repeat the identical query with that value in `offset` to fetch the next page. Check the returned school before rendering. Keep missing grades, missing attendance and unknown event visibility distinct from explicit values. Use the trusted host for attachments and account management.
 
-Event proposals require `class_id` and `date`. For timed events supply both `start_time` and `end_time`. Lesson proposals require `class_id`, `date` and `lesson_id` from the exact signed journal row. Multiple subjects can occupy the same numbered period.
+Class proposals require `class_id` and `date`. For timed events supply both `start_time` and `end_time`. Topics, homework, entries and grades require `lesson_id` from the exact signed journal row. Multiple subjects can occupy the same numbered period.
+
+The five shared-record and signature queries and four signature proposals require Argo service 0.4.0. Shared marks can be unavailable even for a visible assessment. Never infer a missing grade or absence from unavailable data. Each signature review covers one personal period in the current school year through today. Use didUP directly for protected lessons. A switch adds and verifies the new signature first. If interrupted, inspect both rows in didUP before further action.
 
 | Proposal | Additional fields and constraints |
 | --- | --- |
 | `create_event` | `description`, `visible_to_families` and optional times |
 | `update_event` | `event_id` and at least one change among `description`, `visible_to_families`, `target_date` or both times. Keep the original `date`. |
 | `delete_event` | `event_id` of the selected event |
+| `sign_lesson`, `unsign_lesson` | `period` and `lesson_id` of the current teacher's exact unsigned or signed row respectively |
+| `add_signed_lesson` | `period` and `subject_id` from `signature_subjects` for that period |
+| `switch_lesson` | `period`, original signed `lesson_id` and new `subject_id` from `signature_subjects` |
 | `lesson_topic` | `scope` (`class` or `teacher`), `description` and optional `mode` (`append` or `replace`). For a class topic, optional `private_description` adds separate teacher-only text. |
 | `lesson_homework` | `scope`, `description` and optional `mode`. Class homework supports `slot` (1–3) and `due_date` or `clear_due_date`. Teacher-only homework uses slot 1 and has no due-date fields. |
 | `create_entry` | `student_id`, `time`, `reason_code` from the school's available reasons, and `needs_justification`. Absences are read-only. |

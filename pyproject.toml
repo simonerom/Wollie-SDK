@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wollie-sdk"
-version = "0.6.0"
+version = "0.7.0"
 description = "Wollie SDK for mini apps, private records, service proposals and offline previews"
 requires-python = ">=3.11"
 dependencies = ["cryptography>=43"]
