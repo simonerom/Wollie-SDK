@@ -1,0 +1,160 @@
+{
+  "contract": "mini/connector-v1",
+  "id": "bulletin",
+  "version": "1.0.0",
+  "name": "Bulletin",
+  "connector": {
+    "contract": "connector/v1",
+    "provider": "bulletin",
+    "version": "1.0.0",
+    "oauth": {
+      "flow": "code-pkce-s256",
+      "issuer": "https://login.example.org",
+      "authorize": "https://login.example.org/authorize",
+      "token": "https://login.example.org/token",
+      "redirect": "https://client.example.org/callback",
+      "client_id": "bulletin-demo",
+      "scopes": [
+        "notices.read",
+        "notices.write"
+      ]
+    },
+    "routes": {
+      "board": {
+        "url": "https://api.example.org/board",
+        "method": "GET",
+        "scopes": [
+          "notices.read"
+        ],
+        "query": {
+          "group": "slug"
+        },
+        "result": {
+          "group": "text",
+          "items": [
+            {
+              "target": "text",
+              "recipient": "text",
+              "revision": "integer",
+              "visibility": "text",
+              "fields": {
+                "title": "text",
+                "pinned": "boolean"
+              }
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "url": "https://api.example.org/receipt",
+        "method": "GET",
+        "scopes": [
+          "notices.read"
+        ],
+        "query": {
+          "request_id": "slug"
+        },
+        "result": {
+          "request_id": "text",
+          "status": "text"
+        }
+      }
+    },
+    "changes": {
+      "contract": "changes/v1",
+      "operations": {
+        "create_notice": {
+          "url": "https://api.example.org/notices",
+          "method": "POST",
+          "scopes": [
+            "notices.write"
+          ],
+          "action": "create",
+          "read": "board",
+          "receipt": "receipt",
+          "visibility": [
+            "private",
+            "team"
+          ],
+          "max_batch": 32
+        },
+        "update_notice": {
+          "url": "https://api.example.org/notices",
+          "method": "POST",
+          "scopes": [
+            "notices.write"
+          ],
+          "action": "update",
+          "read": "board",
+          "receipt": "receipt",
+          "visibility": [
+            "private",
+            "team"
+          ],
+          "max_batch": 32
+        },
+        "delete_notice": {
+          "url": "https://api.example.org/notices",
+          "method": "POST",
+          "scopes": [
+            "notices.write"
+          ],
+          "action": "delete",
+          "read": "board",
+          "receipt": "receipt",
+          "visibility": [
+            "private",
+            "team"
+          ],
+          "max_batch": 32
+        }
+      }
+    }
+  },
+  "reads": {
+    "board": {
+      "operation": "board"
+    },
+    "receipt": {
+      "operation": "receipt"
+    }
+  },
+  "tools": {
+    "notices": {
+      "description": "Read the notices on a board before preparing a change",
+      "inputs": [
+        "group"
+      ]
+    }
+  },
+  "chat": {
+    "contract": "chat/v1",
+    "tools": {
+      "notices": {
+        "inputs": {
+          "group": "text"
+        },
+        "result": {
+          "group": "text",
+          "items": [
+            {
+              "target": "text",
+              "recipient": "text",
+              "revision": "integer",
+              "visibility": "text",
+              "fields": {
+                "title": "text",
+                "pinned": "boolean"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "proposals": [
+      "create_notice",
+      "update_notice",
+      "delete_notice"
+    ]
+  }
+}

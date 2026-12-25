@@ -1,0 +1,25 @@
+<style>
+  body { margin: 2rem auto; max-width: 38rem; padding: 0 1rem; color: #242435; font: 1rem system-ui; }
+  h1 { font-size: 1.65rem; letter-spacing: -.035em; }
+  li { border-top: 1px solid #dedde7; padding: 1rem 0; display: flex; align-items: baseline; gap: .75rem; }
+  ul { padding: 0; }
+  strong { flex: 1; }
+  small { color: #555775; }
+</style>
+<h1>My shelf</h1>
+<ul id="books"></ul>
+<script>
+  const list = document.querySelector("#books");
+  Wollie.read("shelf", {connection: "personal"}).then(({books}) => {
+    for (const book of books) {
+      const row = document.createElement("li");
+      const title = document.createElement("strong");
+      const status = document.createElement("small");
+      title.textContent = book.title;
+      status.textContent = book.finished ? "Finished" : "To read";
+      row.append(title, String(book.year), status);
+      list.append(row);
+    }
+    if (!books.length) list.textContent = "Your shelf is empty.";
+  }).catch(() => { list.textContent = "Your books are unavailable."; });
+</script>

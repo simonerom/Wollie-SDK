@@ -32,6 +32,13 @@
     check(typeof operation === 'string' && isObject(body));
     const key = canonical(body);
     check(new TextEncoder().encode(key).byteLength <= (kind === 'query' ? maxRead : maxProposal));
+    if (kind === 'settings') {
+      check(key === '{}' && ['credentials','accounts','plans','attachments','recovery'].includes(operation));
+      byId('review').hidden = false;
+      byId('status').textContent = 'Wollie settings shortcut · ' + operation + ' · Preview only';
+      byId('details').textContent = 'Only Wollie can display this form. Never enter a credential in a mini app.';
+      return {status: 'shortcut_requested'};
+    }
     if (kind === 'query') {
       const row = rows.find(row => row.connection === connection &&
         row.operation === operation && canonical(row.body) === key);

@@ -1,0 +1,15 @@
+{
+  "allow": {"books": {"collection": "books"}, "files": {"collection": "files"}},
+  "connections": {
+    "personal": {
+      "name": "Private storage",
+      "context": {},
+      "replies": [
+        {"request": {"collection": "books"}, "body": {}, "response": {"items": [{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], "next": null}},
+        {"request": {"collection": "books"}, "body": {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "response": {"value":{"title":"The Wind in the Willows","year":1908,"finished":true}}},
+        {"request": {"collection": "books"}, "body": {"id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "response": {"value":{"title":"A Room with a View","year":1908,"finished":false}}}
+      ]
+    }
+  },
+  "examples": [{"tool":"shelf","args":{"connection":"personal"}}]
+}

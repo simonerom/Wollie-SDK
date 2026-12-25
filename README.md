@@ -1,6 +1,20 @@
 # Wollie SDK
 
+The [protected settings bridge](SERVICES.md#protected-settings-sdk-071) lets a connected app suggest a native settings shortcut. Only the host handles credentials. The offline preview accepts no keys.
+
+The [scheduled checks preview](JOBS.md) adds opt-in alerts from app data and reviewed services. Try Weather stations or Library offline.
+
+The [confirmation preview](CHANGES.md) adds reviewed external changes. Try [Bulletin](examples/bulletin) with local sample recipients and a batch of notices.
+
+The [chat tools preview](CHAT.md) lets a person choose which reads to make available to Wollie for each account. Try the typed Weather and Library examples offline.
+
+The [connector preview](CONNECTORS.md) supports independently reviewed HTTPS reads with OAuth. Build [Weather stations](examples/weather) and try it offline using sample forecasts. Live connections require a compatible trial host and separate consent.
+
+The [private storage preview](DATA.md) adds typed collections and files to standalone packages. Try the [Library example](examples/library) locally. This contract requires a trial server with data storage enabled.
+
 ## Build a different app on an existing service
+
+SDK 0.7.1 adds optional protected settings shortcuts for reviewed services. A mini app can suggest a settings section. Wollie checks permissions after the user taps the native control and keeps credentials and completion details outside the mini app. See [Services](SERVICES.md).
 
 SDK 0.7.0 adds shared teaching records and reviewed signature proposals to the [Argo service catalog](SERVICES.md#argo-operation-reference). These operations require Wollie server 0.7.14 with Argo service 0.4.0. Managed Cloud access to Argo remains read-only.
 
@@ -36,7 +50,7 @@ Try the [standalone Task example](https://github.com/simonerom/Wollie-App-Task/t
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.7.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.7.1.zip
 git clone --branch v0.4.0 https://github.com/simonerom/Wollie-App-Task.git
 python -m wollie_sdk.mini_cli preview Wollie-App-Task --out Task.html
 ```
@@ -61,7 +75,7 @@ Build a personal app with a list, forms, private records, priorities, deadlines,
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.7.0.zip
+python -m pip install https://github.com/simonerom/Wollie-SDK/archive/refs/tags/v0.7.1.zip
 git clone --branch v0.2.0 https://github.com/simonerom/Wollie-App-Task.git
 cd Wollie-App-Task
 python -m unittest -v

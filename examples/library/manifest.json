@@ -1,0 +1,28 @@
+{
+  "contract": "mini/data-v1",
+  "id": "library",
+  "name": "Library",
+  "version": "1.3.0",
+  "storage": {
+    "files": true,
+    "versions": [
+      {"books": {"title": {"type": "text"}, "year": {"type": "integer"}}},
+      {"books": {"finished": {"type": "boolean", "default": false}}}
+    ]
+  },
+  "reads": {"books": {"collection": "books"}, "files": {"collection": "files"}},
+  "jobs": {
+    "contract": "jobs/v1",
+    "tools": {
+      "unfinished": {"inputs": {}, "result": {"notify": "boolean", "value": "integer"}}
+    }
+  },
+  "chat": {
+    "contract": "chat/v1",
+    "tools": {
+      "shelf": {"inputs": {}, "result": {"books": [{"title": "text", "year": "integer", "finished": "boolean"}]}}
+    }
+  },
+  "tools": {"unfinished": {"description": "Alert me when any of the first five books are unfinished and show their count", "inputs": []},
+    "shelf": {"description": "Show the first five books on my shelf", "inputs": []}}
+}

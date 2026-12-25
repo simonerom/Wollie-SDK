@@ -4,7 +4,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from .mini import digest, pack, verify
+from .mini import CONNECTOR, digest, pack, verify
 from .mini_preview import preview
 from .service_catalog import check_service
 from .workflow import MAX_PACKAGE, PUBLISHER, Invalid, decode, require
@@ -56,6 +56,9 @@ def main():
             value is not None for value in (args.catalog, args.client, args.host))):
         check_service(app, catalog=args.catalog, client=args.client, host=args.host)
     print(app["id"], app["version"], "unverified", digest(raw))
+    if args.action == "check" and app["contract"] == CONNECTOR:
+        from .connector_model import pin
+        print("Connector for independent review", pin(app["connector"]))
     if args.action == "pack":
         with args.out.open("xb") as file:
             file.write(raw)

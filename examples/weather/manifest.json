@@ -1,0 +1,41 @@
+{
+  "contract": "mini/connector-v1", "id": "weather", "version": "1.2.0", "name": "Weather stations",
+  "connector": {
+    "contract": "connector/v1", "provider": "observatory", "version": "1.0.0",
+    "oauth": {
+      "flow": "code-pkce-s256", "issuer": "https://login.example.org",
+      "authorize": "https://login.example.org/authorize", "token": "https://login.example.org/token",
+      "redirect": "https://client.example.org/callback", "client_id": "weather-demo",
+      "scopes": ["weather.read"]
+    },
+    "routes": {
+      "forecast": {
+        "url": "https://api.example.org/forecast", "method": "GET",
+        "scopes": ["weather.read"], "query": {"station": "slug"},
+        "result": {"days": [{"day": "text", "high": "number", "rain": "boolean"}]}
+      }
+    }
+  },
+  "reads": {"forecast": {"operation": "forecast"}},
+  "tools": {
+    "rain_check": {"description": "Alert me when the forecast includes rain and show the number of rainy days", "inputs": ["station"]},
+    "week": {"description": "Get the forecast for a station", "inputs": ["station"]},
+    "outlook": {"description": "Filter up to seven days by minimum high and optionally by rain",
+                "inputs": ["station", "days", "min_high", "wet_only"]}
+  },
+  "jobs": {
+    "contract": "jobs/v1",
+    "tools": {
+      "rain_check": {"inputs": {"station": "text"}, "result": {"notify": "boolean", "value": "integer"}}
+    }
+  },
+  "chat": {
+    "contract": "chat/v1",
+    "tools": {
+      "outlook": {
+        "inputs": {"station": "text", "days": "integer", "min_high": "number", "wet_only": "boolean"},
+        "result": {"days": [{"day": "text", "high": "number", "rain": "boolean"}]}
+      }
+    }
+  }
+}

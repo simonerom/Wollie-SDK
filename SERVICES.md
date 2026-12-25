@@ -297,3 +297,58 @@ host.revoke()
 ```
 
 The lab requires an exact match between the approved service declaration and `fixtures.json`'s `allow` object. Each query matches a single fixture by connection, operation and exact JSON body. Missing or duplicate samples fail. Each entry in `examples` must resolve to a fixture read. A connection can restrict writes with `context.writes`. Omit this field to simulate all declared writes. For deterministic date-sensitive previews, `context.date` may carry a fictional YYYY-MM-DD date, exposed as `connection.date` in the preview only. Use at most eight sample connections and 32 examples in a fixture file up to 32 KiB.
+
+## Personal services in development
+
+These four 0.3.0 examples require host 0.7.20, client build 207 and schema 1. The published 0.7.0 SDK can check each example against a current service catalog with `--catalog services.json`. Check the destination before installation. Use the connection returned by Wollie. Each person grants access separately. Disabling a package leaves its records in the same service store.
+
+| Service | First page available to chat | Further queries in the app | Reviewed proposals |
+| --- | --- | --- | --- |
+| `reminders` | `agenda` | Filter by `open` or `done`. Query `shared` for titles and access levels. Dates follow the displayed time zone. | Create, edit or reschedule a single reminder, add an advance alert, complete one occurrence, reopen, snooze or delete. Deleting a series also removes future occurrences. |
+| `projects` | `projects` | Filter by `active` or `archived`. Query `sections` and `contents` with the project reference, optionally filtering contents by `kind` or `section`. Use `shared` for shared titles. | Create or rename a project, add categories, update instructions, add a fact, archive or reopen. Display the project's usage instructions first. |
+| `diet` | `meals` | Select a calendar day or query `weights`. Query `week` for seven days ending on the requested date. Days without entries are absent. | Add, edit or remove meals and weights. Pass the original goal version and an integer `delta` in kcal relative to energy needs, from −400 through +400 in steps of 100. |
+| `email` | `drafts` | Filter by `saved` or `pending_confirm`. Query `accounts` for mailbox checks without addresses, raw errors or secrets. | Rename a saved draft's subject. Only the native editor can change a pending envelope or submit a message. Never automatically retry an uncertain delivery. |
+
+List reads return `items`, `more` and the server's local `today`. Pages start at 1. Reset paging after a filter change. Pass the original `id` and opaque `version` for an existing row. Never supply an owner ID. When a record changes during review, fetch the current row and let the person review a fresh proposal. Check the grant and the list of allowed actions on each open. A proposal receipt only indicates that approval was requested.
+
+### Protected views
+
+Declare `open_view` in the manifest reads. Call it in response to a gesture. An accepted request shows a separate native button. The package receives only a readiness signal. A further tap revalidates the record and opens a specific trusted screen. URLs, commands and confirmation tokens are never accepted as destinations. Keep a manual option available on devices without health access.
+
+| Service | Screen | Additional fields |
+| --- | --- | --- |
+| Reminders | `reminder`, `shared` | Reminder or shared title reference. Use the native editor for custom repeats, alerts and family sharing. |
+| Projects | `project`, `shared` | Project or shared title reference. Membership and category controls stay in the native detail. |
+| Projects | `document`, `fact` | Project reference and `item` from the contents list. Full file access and export stay with Wollie. |
+| Diet | `week`, `settings`, `health` | None. Profile details and device permissions stay in Wollie. |
+| Email | `accounts`, `review` | None for accounts. For review, pass a pending draft reference only if `reviewable` is true. |
+
+```js
+const connection = Wollie.connections[0].id;
+const { items } = await Wollie.query(connection, 'projects', {});
+const { id, version } = items[0];
+await Wollie.query(connection, 'open_view', { screen: 'project', id, version });
+```
+
+Offline fixtures illustrate requests with fictional data. They cannot open protected views or validate operating system permissions.
+
+## Protected settings (SDK 0.7.1)
+
+Use the optional host bridge to suggest a system-owned settings button for a granted
+connection. For example, a user configuring a personal provider key can choose this button.
+
+    if (typeof Wollie.requestSettings === 'function') {
+      await Wollie.requestSettings(connection.id, 'credentials')
+    }
+
+A trusted service determines which sections exist. The supported names are
+`credentials` (default), `accounts`, `plans`, `attachments` and `recovery`.
+Unsupported requests are rejected. Older clients may omit the method. Direct the
+user to Wollie settings in that case. Never render your own password field.
+
+The only receipt is `{"status":"shortcut_requested"}`. It says nothing about whether
+the user tapped the button or saved anything. An independent native tap rechecks the
+current grant and opens a host-owned surface outside the web document. No URL, provider,
+owner ID, input field or secret can be supplied. Normal permissions still apply.
+No chat tool, network scope, approval, or new write is granted. The offline lab
+simulates the receipt only via `session.request_settings(connection, section)`.

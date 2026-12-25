@@ -89,5 +89,126 @@
     "schema_min": 1,
     "schema_max": 1,
     "fallback": "manage"
+  },
+  {
+    "api": 1,
+    "service": "reminders",
+    "resource": "reminders",
+    "selection": "single",
+    "label": "Reminders",
+    "consent": "Review your reminders, alerts, tags, repeat schedules and titles shared with you. Confirm every change. Shared controls and custom repeat rules open in Wollie.",
+    "reads": {
+      "agenda": "Upcoming and completed reminders",
+      "open_view": "Request a specific protected view for a separate tap in Wollie",
+      "shared": "Titles shared with you and your access level"
+    },
+    "writes": {
+      "add_alert": "Add an advance alert",
+      "add_reminder": "Create a reminder",
+      "delete_reminder": "Delete a reminder and future occurrences",
+      "done_reminder": "Complete the current occurrence",
+      "edit_reminder": "Edit or reschedule a single reminder",
+      "reopen_reminder": "Reopen a reminder",
+      "snooze_reminder": "Postpone a reminder"
+    },
+    "chat_reads": [
+      "agenda"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.20",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
+  },
+  {
+    "api": 1,
+    "service": "projects",
+    "resource": "projects",
+    "selection": "single",
+    "label": "Projects",
+    "consent": "Browse your projects, usage instructions, categories, file summaries, note excerpts and titles shared with you. Files and sharing open in Wollie. Confirm each change.",
+    "reads": {
+      "contents": "Browse notes and documents by project",
+      "open_view": "Request a specific protected view for a separate tap in Wollie",
+      "projects": "Projects and usage instructions",
+      "sections": "Project categories",
+      "shared": "Titles shared with you and your access level"
+    },
+    "writes": {
+      "add_fact": "Add a fact to a project",
+      "archive_project": "Archive a project",
+      "create_project": "Create a project",
+      "create_section": "Create a category",
+      "edit_usage": "Update project instructions",
+      "rename_project": "Rename a project",
+      "unarchive_project": "Reopen a project"
+    },
+    "chat_reads": [
+      "projects"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.20",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
+  },
+  {
+    "api": 1,
+    "service": "diet",
+    "resource": "meals",
+    "selection": "single",
+    "label": "Diet",
+    "consent": "Review meal history, estimates, weights, weekly summaries and goal adjustments. Confirm each change. Device health permissions stay in Wollie.",
+    "reads": {
+      "meals": "Meal history and daily totals",
+      "open_view": "Request a specific protected view for a separate tap in Wollie",
+      "week": "Seven daily summaries and the current goal adjustment",
+      "weights": "Weight history"
+    },
+    "writes": {
+      "delete_entry": "Remove a meal",
+      "delete_weight": "Remove a weight",
+      "edit_meal": "Correct a meal",
+      "edit_weight": "Correct a weight",
+      "log_meal": "Log a meal",
+      "log_weight": "Record today’s weight",
+      "save_target": "Set daily energy adjustment"
+    },
+    "chat_reads": [
+      "meals"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.20",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
+  },
+  {
+    "api": 1,
+    "service": "email",
+    "resource": "drafts",
+    "selection": "single",
+    "label": "Email",
+    "consent": "Review draft subjects, dates, status, attachment counts and mailbox health. Rename saved drafts. Recipients, bodies, attachments, passwords and sending stay in Wollie.",
+    "reads": {
+      "accounts": "Mailbox status without addresses or login details",
+      "drafts": "Local draft summaries",
+      "open_view": "Request a specific protected view for a separate tap in Wollie"
+    },
+    "writes": {
+      "rename_draft": "Change a saved draft subject"
+    },
+    "chat_reads": [
+      "drafts"
+    ],
+    "min_client": 200,
+    "min_host": "0.7.20",
+    "schema": 1,
+    "schema_min": 1,
+    "schema_max": 1,
+    "fallback": "manage"
   }
 ]

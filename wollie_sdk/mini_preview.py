@@ -48,7 +48,7 @@ def preview(source, output):
         output.write_text(page, encoding="utf-8")
         print(f"{manifest['name']} {manifest['version']} · offline service · {len(raw)} bytes · {output}")
         return
-    lab = Lab(manifest["id"], author, ("sample", "preview"), fixture)
+    lab = Lab(manifest["id"], author, ("sample", "preview"), fixture, contract=manifest["contract"])
     lab.activate(raw, approved_digest=digest(raw))
     session = lab.bind(lab.principal)
     rows = []

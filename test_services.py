@@ -73,6 +73,18 @@ class ServiceTests(unittest.TestCase):
             with self.assertRaises(Invalid):
                 session.propose_service("south", "reserve", {"book": "42"})
 
+    def test_settings_offer_is_one_way(self):
+        host = self.host()
+        session = self.bind(host)
+        self.assertEqual(session.request_settings("south"), {"status": "shortcut_requested"})
+        for connection, section in (("elsewhere", "accounts"), ("north", "https://example.org"),
+                                    ("north", {"value": "forbidden"})):
+            with self.assertRaises(Invalid):
+                session.request_settings(connection, section)
+        host.revoke()
+        with self.assertRaises(Invalid):
+            session.request_settings("south")
+
     def test_distinct_signature_domain(self):
         envelope = json.loads(self.raw)
         payload = envelope["payload"]

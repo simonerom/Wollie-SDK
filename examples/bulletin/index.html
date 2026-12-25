@@ -1,0 +1,18 @@
+<style>
+body {font: 17px system-ui; margin: 24px; color: #242341; background: #f7f7ff}
+article {border-radius: 12px; background: white; margin-bottom: 12px; padding: 18px}
+small {display: block; color: #5550ad; margin-bottom: 6px}
+</style>
+<h1>Club notices</h1>
+<main></main>
+<script>
+Wollie.read("notices", {connection: Wollie.connections[0].id, group: "club"}).then(({items}) => {
+  for (const item of items) {
+    const card = document.createElement("article");
+    const audience = document.createElement("small");
+    audience.textContent = item.recipient + " · " + item.visibility;
+    card.append(audience, item.fields.title);
+    document.querySelector("main").append(card);
+  }
+});
+</script>

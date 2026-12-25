@@ -20,6 +20,10 @@ CONTRACT = "mini/read-v1"
 DOMAIN = b"Wollie mini read v1\0"
 RECORDS = "mini/records-v1"
 RECORD_DOMAIN = b"Wollie mini records v1\0"
+CONNECTOR = "mini/connector-v1"
+CONNECTOR_DOMAIN = b"Wollie mini connector v1\0"
+DATA = "mini/data-v1"
+DATA_DOMAIN = b"Wollie mini data v1\0"
 SERVICE = "mini/service-v1"
 SERVICE_DOMAIN = b"Wollie mini service v1\0"
 RECORD_READS = {"records": {"collection": "records"}, "detail": {"collection": "history"}}
@@ -60,13 +64,17 @@ def _requirements(value):
 
 
 def _validate(manifest):
-    require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS, SERVICE),
+    require(type(manifest) is dict and manifest.get("contract") in (CONTRACT, RECORDS, SERVICE, DATA, CONNECTOR),
             "Unsupported package")
     contract = manifest["contract"]
-    extra = {CONTRACT: "", RECORDS: " model writes", SERVICE: " service writes"}
+    extra = {CONTRACT: "", RECORDS: " model writes", SERVICE: " service writes", DATA: " storage", CONNECTOR: " connector"}
     extended = contract == SERVICE and "requires" in manifest
     if extended:
         extra[SERVICE] += " requires summary"
+    if "jobs" in manifest:
+        extra[contract] += " jobs"
+    if "chat" in manifest:
+        extra[contract] += " chat"
     _keys(manifest, "contract id version name reads tools" + extra[contract])
     if extended:
         _requirements(manifest["requires"])
@@ -82,6 +90,15 @@ def _validate(manifest):
         require(type(writes) is list and (0 if extended else 1) <= len(writes) <= 16
                 and all(_identifier(v) and v not in reads for v in writes)
                 and len(set(writes)) == len(writes), "Invalid service writes")
+    if contract == CONNECTOR:
+        from .connector_model import validate_connector
+        try:
+            validate_connector(manifest)
+        except ValueError:
+            raise Invalid("Invalid connector") from None
+    if contract == DATA:
+        from .data import validate_storage
+        validate_storage(manifest)
     if contract == RECORDS:
         require(reads == RECORD_READS, "Only private record reads are allowed")
         writes = manifest["writes"]
@@ -90,7 +107,7 @@ def _validate(manifest):
         record_model(manifest)
     for name, spec in reads.items():
         require(_identifier(name) and type(spec) is dict, "Invalid route")
-        if contract == SERVICE:
+        if contract in (SERVICE, CONNECTOR):
             require(spec == {"operation": name}, "Invalid service read")
             continue
         if "collection" in spec:
@@ -114,7 +131,19 @@ def _validate(manifest):
         require(_identifier(name) and _text(spec["description"], 180) and type(args) is list
                 and len(args) <= 6 and all(_identifier(k) and k != "connection" for k in args)
                 and len(set(args)) == len(args), "Invalid tool")
-    return {CONTRACT: DOMAIN, RECORDS: RECORD_DOMAIN, SERVICE: SERVICE_DOMAIN}[contract]
+    if "chat" in manifest:
+        from . import chat_model
+        try:
+            chat_model.validate(manifest)
+        except ValueError:
+            raise Invalid("Invalid chat contract") from None
+    if "jobs" in manifest:
+        from . import job_model
+        try:
+            job_model.validate(manifest)
+        except ValueError:
+            raise Invalid("Invalid jobs contract") from None
+    return {CONTRACT: DOMAIN, RECORDS: RECORD_DOMAIN, SERVICE: SERVICE_DOMAIN, DATA: DATA_DOMAIN, CONNECTOR: CONNECTOR_DOMAIN}[contract]
 
 
 def _validate_fixture(fixture):
@@ -207,7 +236,13 @@ class Installation:
         require(manifest["id"] == self.app_id, "Wrong application")
         requested = ({key: manifest[key] for key in ("service", "reads", "writes")}
                      if self._contract == SERVICE else manifest["reads"])
+        if self._contract == CONNECTOR:
+            from .connector_model import pin
+            requested = {"pin": pin(manifest["connector"]), "reads": manifest["reads"]}
         require(requested == self._allow, "Route outside host policy")
+        if self._contract == DATA and self._raw is not None:
+            from .data import check_upgrade
+            check_upgrade(verify(self._raw, self.author)["manifest"], manifest)
         version = manifest["version"]
         require(self._versions.get(version, approved_digest) == approved_digest, "Version already bound")
         if self._versions:
@@ -243,16 +278,19 @@ class Installation:
 
 class Lab(Installation):
     """The offline adapter never falls back to the network."""
-    def __init__(self, app_id, author, principal, fixture):
+    def __init__(self, app_id, author, principal, fixture, *, contract=CONTRACT):
+        require(contract in (CONTRACT, DATA, CONNECTOR), "Expected a read, connector or data app")
+
         def replay(scope, ref, route, body):
-            request = self._allow[route]
+            request = (self._allow["reads"] if contract == CONNECTOR else self._allow)[route]
             hits = [entry for entry in fixture["connections"][ref]["replies"]
                     if entry["request"] == request and canonical(entry["body"]) == canonical(body)]
             require(len(hits) == 1, "No unique approved read")
             return hits[0]["response"]
 
         super().__init__(app_id, author, principal, allow=fixture["allow"],
-                         connections=fixture["connections"], transport=replay, active=lambda _: True)
+                         connections=fixture["connections"], transport=replay, active=lambda _: True,
+                         contract=contract)
 
 
 class Session:
@@ -281,18 +319,35 @@ class Session:
         tools = self.manifest["tools"]
         require(type(name) is str and name in tools and type(arguments) is dict, "Undeclared tool")
         require(set(arguments) == {"connection", *tools[name]["inputs"]}
-                and all(_text(v, 200) for v in arguments.values()), "Invalid arguments")
+                and _identifier(arguments["connection"]), "Invalid arguments")
         ref = arguments["connection"]
         require(ref in self._connections, "Unknown connection")
         binding = self._connections[ref]
         params = {k: arguments[k] for k in tools[name]["inputs"]}
+
+        typed = (self.manifest.get("chat", {}).get("tools", {}).get(name)
+                 or self.manifest.get("jobs", {}).get("tools", {}).get(name))
+        if typed:
+            from . import chat_model
+            try:
+                chat_model.arguments(typed, params)
+            except ValueError:
+                raise Invalid("Invalid arguments") from None
+        else:
+            require(all(_text(v, 200) for v in params.values()), "Invalid arguments")
 
         def reply(route, body):
             self._check()
             routes = self._data["manifest"]["reads"]
             require(type(route) is str and route in routes, "Unknown route")
             require(type(body) is dict and len(canonical(body)) <= 4096, "Invalid request")
-            value = self._transport(ref, route, body)
+            if self._data["manifest"]["contract"] == CONNECTOR:
+                from .connector_model import query, project
+                spec = self._data["manifest"]["connector"]["routes"][route]
+                query(spec, body)
+                value = project(spec["result"], self._transport(ref, route, body))
+            else:
+                value = self._transport(ref, route, body)
             self._check()
             return value
 
@@ -300,7 +355,47 @@ class Session:
                                "context": binding["context"]}, reply)
         self._check()
         require(type(result) is dict and len(canonical(result)) <= 32000, "Unexpected tool result")
+        if typed:
+            try:
+                chat_model.result(typed, result)
+            except ValueError:
+                raise Invalid("Invalid chat result") from None
         return result
+
+    def preview_check(self, connection, operation, inputs, schedule, *, now):
+        """One synthetic read and the next occurrence. Never start a timer or send an alert."""
+        from . import job_model
+
+        spec = self.manifest.get("jobs", {}).get("tools", {}).get(operation)
+        require(spec and type(inputs) is dict and "connection" not in inputs, "Unknown check or arguments")
+        try:
+            due = job_model.next_time(schedule, now)
+        except ValueError:
+            raise Invalid("Invalid schedule") from None
+        require(due is not None, "Schedule is in the past")
+        result = self.read(operation, connection=connection, **inputs)
+        return {"next_at": due, "result": result}
+
+    def preview_change(self, connection, operation, body):
+        """Show the same field diff as the host. This method only reads a snapshot."""
+        from . import change_model
+        from .connector_model import project
+
+        require(self.manifest["contract"] == CONNECTOR and _identifier(connection)
+                and connection in self._connections, "Unknown connection")
+        policy = self.manifest["connector"]
+        try:
+            spec = change_model.operation(policy, operation)
+            body = decode(canonical(body))
+            change_model.arguments(spec, body)
+            response = self._transport(connection, spec["read"], {"group": body["group"]})
+            self._check()
+            snapshot = project(policy["routes"][spec["read"]]["result"], response)
+            rows = change_model.review(spec, body, snapshot)
+        except ValueError:
+            raise Invalid("Invalid or stale change") from None
+        return {"action": spec["action"], "operation": operation, "group": body["group"],
+                "connection": connection, "destination": spec["url"], "rows": rows}
 
     def read(self, name, **args):
         return asyncio.run(self.call_tool(name, args))

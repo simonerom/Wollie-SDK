@@ -1,0 +1,63 @@
+{
+  "allow": {
+    "pin": "267047c69ab0e462f14262624a85976d8f8587d3918f58bc9cfe4e1bf70ef59d:api.example.org:login.example.org",
+    "reads": {
+      "board": {
+        "operation": "board"
+      },
+      "receipt": {
+        "operation": "receipt"
+      }
+    }
+  },
+  "connections": {
+    "demo": {
+      "name": "Club",
+      "context": {},
+      "replies": [
+        {
+          "request": {
+            "operation": "board"
+          },
+          "body": {
+            "group": "club"
+          },
+          "response": {
+            "group": "club",
+            "items": [
+              {
+                "target": "one",
+                "recipient": "Ada",
+                "revision": 1,
+                "visibility": "private",
+                "fields": {
+                  "title": "Draft one",
+                  "pinned": false
+                }
+              },
+              {
+                "target": "two",
+                "recipient": "Lee",
+                "revision": 1,
+                "visibility": "private",
+                "fields": {
+                  "title": "Draft two",
+                  "pinned": false
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "tool": "notices",
+      "args": {
+        "connection": "demo",
+        "group": "club"
+      }
+    }
+  ]
+}

@@ -51,6 +51,7 @@ _BRIDGE = """
       }});
     },
     query: (connection, operation, body = {}) => request('query', connection, operation, body),
+    requestSettings: (connection, section = 'credentials') => request('settings', connection, section, {}),
     proposeService: (connection, operation, body) => request('proposal', connection, operation, body)
   })});
 """

@@ -1,0 +1,22 @@
+<style>
+  body { margin: 2rem auto; max-width: 32rem; padding: 0 1rem; color: #223047; font: 1rem system-ui; }
+  h1 { font-size: 1.65rem; letter-spacing: -.035em; }
+  p { display: flex; padding: 1rem 0; border-top: 1px solid #dde4ee; gap: 1rem; }
+  strong { flex: 1; }
+</style>
+<h1>Hill station</h1>
+<section id="days"></section>
+<script>
+  const list = document.querySelector("#days");
+  const account = Wollie.connections[0];
+  if (!account) list.textContent = "Connect a weather account in Wollie.";
+  else Wollie.read("week", {connection: account.id, station: "hill"}).then(({days}) => {
+    for (const day of days) {
+      const row = document.createElement("p");
+      const title = document.createElement("strong");
+      title.textContent = day.day;
+      row.append(title, day.rain ? "Rain" : "Dry", day.high + " °C");
+      list.append(row);
+    }
+  }).catch(() => { list.textContent = "Forecast unavailable."; });
+</script>

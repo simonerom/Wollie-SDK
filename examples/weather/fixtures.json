@@ -1,0 +1,18 @@
+{
+  "allow": {"pin": "38118267bba529f363671a60e585a9f6dd52df50649c4f5debc531298d49e0f3:api.example.org:login.example.org", "reads": {"forecast": {"operation": "forecast"}}},
+  "connections": {
+    "demo": {
+      "name": "Sample account", "context": {},
+      "replies": [
+        {"request": {"operation": "forecast"}, "body": {"station": "hill"},
+         "response": {"internal": "hidden", "days": [
+           {"day": "Monday", "high": 18.5, "rain": false, "owner": "hidden"},
+           {"day": "Tuesday", "high": 16, "rain": true}
+         ]}}
+      ]
+    }
+  },
+  "examples": [{"tool": "week", "args": {"connection": "demo", "station": "hill"}},
+               {"tool": "outlook", "args": {"connection": "demo", "station": "hill",
+                 "days": 5, "min_high": 12.5, "wet_only": true}}]
+}

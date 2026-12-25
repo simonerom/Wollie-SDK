@@ -76,6 +76,14 @@ class ServiceSession(Session):
         require(len(canonical(result)) <= 65536, "Reply too large")
         return result
 
+    def request_settings(self, connection, section="credentials"):
+        """Request a native shortcut. Never accept or return credentials."""
+        self._check()
+        require(_identifier(connection) and connection in self._connections, "Unknown connection")
+        require(type(section) is str and section in
+                ("credentials", "accounts", "plans", "attachments", "recovery"), "Unknown section")
+        return {"status": "shortcut_requested"}
+
     def propose_service(self, connection, operation, body):
         require(operation in self.actions(connection), "Service change unavailable")
         _body(body, PROPOSAL_BYTES)
